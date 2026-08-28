@@ -25,15 +25,12 @@
 .letter-sheet {
   max-width: 620px;
   width: 100%;
-  max-height: 84vh;
+  /* a little extra headroom over the old 84vh — content that landed
+     just barely taller than the box (by a handful of px) was enough
+     to make the card "internally scrollable", which absorbs the very
+     start of a scroll gesture before handing off to the page. */
+  max-height: 90vh;
   overflow-y: auto;
-  /* when this card's own content is tall enough to scroll internally
-     (the compatibility chart, mostly), a fast swipe that hits the
-     card's scroll boundary can otherwise "chain" into the page's own
-     scroll mid-gesture — a well-known mobile freeze/stutter. This
-     stops the scroll cleanly at the card's edge instead of handing it
-     off, so the next gesture scrolls the page normally. */
-  overscroll-behavior: contain;
   scrollbar-width: none;
   padding: 3rem 3.2rem;
   display: flex;

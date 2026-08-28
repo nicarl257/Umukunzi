@@ -26,10 +26,6 @@ body {
   min-height: 100vh; /* so the photo still paints when a screen's
     content is all position:fixed (e.g. the welcome/login screen),
     which otherwise collapses body's box to zero height */
-  /* stop the browser's own pull-to-refresh/bounce gesture from
-     fighting the long sticky-pinned scroll — that tug-of-war is
-     the other common cause of a phone scroll seeming to "stick". */
-  overscroll-behavior-y: none;
   background: var(--stage);
   color: var(--ink);
   font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
