@@ -89,6 +89,17 @@
   transform: translateX(-50%) translateY(16px);
 }
 
+/* the finale's shared note sits to the right of the branch photos
+   instead of above/below one — vertically centered on its own `top`
+   (already the midpoint between the two branches), no horizontal
+   centering. Ancestor-qualified (same specificity as the base
+   .timeline-anchor .memory-note rule above, wins on source order) so
+   it actually overrides that rule's translateX(-50%), unlike
+   --below/--above which only need to ADD a Y offset. */
+.timeline-anchor .memory-note--branchside {
+  transform: translateY(-50%) translateX(16px);
+}
+
 .timeline-item--visible .memory-photo-frame {
   opacity: 1;
 }
@@ -102,7 +113,28 @@
   transform: translateX(-50%) translateY(0);
 }
 
+.timeline-item--visible .memory-note--branchside {
+  transform: translateY(-50%) translateX(0);
+}
+
+/* the two fork strokes draw in via this transition once the finale
+   becomes visible, rather than tracking scroll progress like the main
+   path — --branch-len is set from JS (MemoryTimeline.jsx) to each
+   stroke's own measured length. The visible class is applied directly
+   to these <path> elements (not an ancestor — they live in the row's
+   own <svg>, a sibling of the anchor divs, not a descendant of one),
+   so this is a compound selector, not a descendant combinator. */
+.branch-path {
+  stroke-dashoffset: var(--branch-len, 0);
+  transition: stroke-dashoffset 0.8s ease;
+}
+
+.branch-path.timeline-item--visible {
+  stroke-dashoffset: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .branch-path,
   .timeline-anchor .memory-note,
   .timeline-anchor .memory-photo-frame {
     transition: none;
@@ -138,8 +170,8 @@
    quietly breaking the vertical clearance the amplitude math counts on. */
 
 .memory-note {
-  width: 400px;
-  max-height: 520px;
+  width: 480px;
+  max-height: 560px;
   overflow-y: auto;
   overflow-x: hidden;
   background: #fff3cd;
@@ -229,8 +261,8 @@
   }
 
   .memory-note {
-    width: 250px;
-    max-height: 218px;
+    width: 320px;
+    max-height: 221px;
     padding: 0.55rem 0.7rem 0.7rem;
   }
 

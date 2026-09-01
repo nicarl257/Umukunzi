@@ -19,7 +19,19 @@ const VH_TITLE = 90
 const VH_BUFFER = 45 // quiet pause after the title before day 1's timeline begins
 const VH_TIMELINE = MEMORIES.length * 90 // scroll distance to scrub all the way through the filmstrip
 const VH_QUIZ = 70 // day 2's cut-in — the quiz itself isn't scroll-scrubbed
-const VH_PROPOSAL = 70 // day 3's cut-in — also not scroll-scrubbed
+// day 3's cut-in isn't scroll-scrubbed either, but it still needs to
+// be tall enough that a "safe" landing spot exists inside it — see
+// handleAdvanceToProposal. The bottom .letter-stage (100vh) sits
+// ahead of both entries' spacers in that scroll-stage-block's normal
+// flow, so once scrolled position passes (VH_QUIZ + VH_PROPOSAL) vh
+// from the block's start, the stage starts UNSTICKING (sliding away
+// for the next stage/end-of-page). Since day 3 is the very last
+// entry, its whole spacer only avoids that zone once VH_PROPOSAL is
+// bigger than the stage's own 100vh — otherwise the "next: day
+// three" button jumps straight into a spot that's already sliding
+// off-screen, which is exactly the "why is day three up there" bug.
+const BOTTOM_STAGE_VH = 100
+const VH_PROPOSAL = 260
 
 function vhFor(entry) {
   if (entry.type === 'intro') return VH_INTRO
@@ -315,13 +327,19 @@ export default function Letter({ identity, onIdentified }) {
 
   // scroll lock means the normal scroll-driven handoff to day 3 can't
   // happen on its own while on the quiz — this jumps straight into
-  // the finale's trigger range so data-active-card flips to it.
+  // the finale's trigger range so data-active-card flips to it. Landing
+  // just barely inside that range (rather than partway through it)
+  // used to put the stage smack in its own unstick zone — see
+  // VH_PROPOSAL's comment — so this aims for the middle of the safe
+  // window instead, comfortably before the stage starts sliding away.
   function handleAdvanceToProposal() {
     const quizIndex = entries.findIndex((e) => e.type === 'quiz')
     const nextTrigger = triggerRefs.current[quizIndex + 1]
     if (!nextTrigger) return
     const top = nextTrigger.getBoundingClientRect().top + window.scrollY
-    window.scrollTo({ top: top + 20, behavior: 'smooth' })
+    const safeRoomVh = Math.max(0, VH_PROPOSAL - BOTTOM_STAGE_VH)
+    const landingOffsetPx = (safeRoomVh * 0.4 * window.innerHeight) / 100
+    window.scrollTo({ top: top + Math.max(20, landingOffsetPx), behavior: 'smooth' })
   }
 
   function handleRevisit() {
@@ -357,7 +375,7 @@ export default function Letter({ identity, onIdentified }) {
       </p>
       {peekMode && identity === 'muyera' && (
         <div className="peek-banner">
-          <span>previewing — Gloria still sees it sealed</span>
+          <span>previewing... Gloria still sees it sealed</span>
           <button type="button" onClick={() => setPeekMode(false)}>
             exit preview
           </button>

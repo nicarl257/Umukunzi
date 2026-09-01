@@ -8,6 +8,11 @@
 // focus: CSS object-position for the circular crop (e.g. '50% 20%') —
 //   optional, only needed when the default center crop cuts off the
 //   face on a full-body/off-center photo.
+//
+// The very last entry can instead be a "finale" stop: the path comes
+// in level (not high/low like the others), reaches `photo`, then
+// forks into the two `branches` photos (same size, one above/one
+// below) with one shared `note` beside them. See MemoryTimeline.jsx.
 // ============================================================
 
 export const MEMORIES = [
@@ -43,5 +48,14 @@ export const MEMORIES = [
     photo: '/media/timeline-07.jpeg',
     note: 'Here is the creation of "i have something for you"\n\nA boy from the village we never thought of receiving random photos packages for him to decide which one should it be posted\n\nI am still loving that till today and also I am trying to be like you so that you become the only one who has concern about my photos',
     focus: '50% 28%',
+  },
+  {
+    photo: '/media/timeline-08.jpeg',
+    focus: '50% 22%',
+    branches: [
+      { photo: '/media/timeline-09.jpeg', focus: '50% 24%' },
+      { photo: '/media/timeline-10.jpeg', focus: '50% 26%' },
+    ],
+    note: '( EDIT ME — the shared caption for these three )',
   },
 ]
