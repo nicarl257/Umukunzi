@@ -3,11 +3,11 @@ const KEY = 'openSlowly.whoami'
 // the couple — the only two who go into the compatibility chart
 export const PEOPLE = ['muyera', 'gloria']
 
-// the admin/builder identity — sees everything, bypasses every date
-// and seal, never counted anywhere the couple's answers are compared
-export const ADMIN = 'kirise'
+// admin/builder identities — see everything, bypass every date and
+// seal, never counted anywhere the couple's answers are compared
+export const ADMINS = ['kirise']
 
-export const ALL_IDENTITIES = [...PEOPLE, ADMIN]
+export const ALL_IDENTITIES = [...PEOPLE, ...ADMINS]
 
 export function getStoredIdentity() {
   try {
@@ -36,5 +36,14 @@ export function otherPerson(personId) {
 }
 
 export function isAdmin(identity) {
-  return identity === ADMIN
+  return ADMINS.includes(identity)
+}
+
+// Muyera skips the calendar-date wait everywhere (including day 3, so
+// he can reach the reveal control whenever he decides to propose) —
+// but he still takes the real quiz and still has to manually unseal
+// each day himself, same as always. Gloria's own date gate is
+// untouched, so nothing reaches her early.
+export function skipsDateGate(identity) {
+  return isAdmin(identity) || identity === 'muyera'
 }

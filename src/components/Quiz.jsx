@@ -40,7 +40,16 @@ function computeCompatibility(mine, theirs) {
   return { pct, rows, textRows }
 }
 
-export default function Quiz() {
+function NextControl({ onNext }) {
+  if (!onNext) return null
+  return (
+    <button type="button" className="quiz-skip-btn" onClick={onNext}>
+      next: day three →
+    </button>
+  )
+}
+
+export default function Quiz({ onNext }) {
   const [identity, setIdentity] = useState(() => getStoredIdentity())
   const [loginValue, setLoginValue] = useState('')
   const [loginError, setLoginError] = useState(false)
@@ -139,6 +148,7 @@ export default function Quiz() {
         <p className="quiz-copy">
           The compatibility quiz doesn't include you
         </p>
+        <NextControl onNext={onNext} />
       </div>
     )
   }
@@ -167,6 +177,7 @@ export default function Quiz() {
           </button>
         </form>
         {loginError && <p className="quiz-error">That name doesn't match either of you — try again.</p>}
+        <NextControl onNext={onNext} />
       </div>
     )
   }
@@ -232,6 +243,7 @@ export default function Quiz() {
             </button>
           )}
         </div>
+        <NextControl onNext={onNext} />
       </div>
     )
   }
@@ -245,6 +257,7 @@ export default function Quiz() {
         <p className="quiz-copy">
           The chart appears the moment {other} finishes too — no need to refresh anything.
         </p>
+        <NextControl onNext={onNext} />
       </div>
     )
   }
@@ -304,6 +317,7 @@ export default function Quiz() {
           ))}
         </div>
       )}
+      <NextControl onNext={onNext} />
     </div>
   )
 }

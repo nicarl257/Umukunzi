@@ -3,7 +3,7 @@ import { fmtCountdown, fmtDate, msUntil } from '../utils/dates.js'
 import { getStoredIdentity } from '../lib/identity.js'
 import { setDayUnsealed } from '../lib/firebase.js'
 
-export default function Gate({ nextDate, awaitingUnsealKey, onRevisit, onWait, unit = 'line' }) {
+export default function Gate({ nextDate, awaitingUnsealKey, onRevisit, onWait, onPeek, unit = 'line' }) {
   const [remaining, setRemaining] = useState(() => (nextDate ? msUntil(nextDate) : 0))
   const [identity] = useState(() => getStoredIdentity())
   const [confirmArmed, setConfirmArmed] = useState(false)
@@ -40,7 +40,13 @@ export default function Gate({ nextDate, awaitingUnsealKey, onRevisit, onWait, u
               <button type="button" className="gate-btn gate-btn--quiet" onClick={onRevisit}>
                 revisit earlier days
               </button>
+              <button type="button" className="gate-btn gate-btn--quiet" onClick={onPeek}>
+                check the next days
+              </button>
             </div>
+            <p className="gate-hint">
+              "check the next days" only shows it to you — it stays sealed for Gloria until you unseal it for real.
+            </p>
           </div>
         </div>
       )

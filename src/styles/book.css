@@ -4,6 +4,20 @@
   position: relative;
 }
 
+/* a sticky element's "containing block" bounds how long it can stay
+   stuck — with only one sticky camera spanning the whole document
+   (the original design), .scroll-track itself was that boundary.
+   With two sticky stages sharing one .scroll-track (see Letter.jsx's
+   day-1 timeline split), the first stage had no containing block of
+   its own ending before the second began, so both stayed stuck
+   simultaneously, rendering on top of each other (confirmed
+   empirically — this isn't theoretical). Each stage + its own
+   trigger spacers now gets wrapped in one of these, giving it a
+   containing block that ends exactly where its own triggers do. */
+.scroll-stage-block {
+  position: relative;
+}
+
 .stage-wrap {
   position: sticky;
   top: 0;
@@ -458,6 +472,15 @@
 .gate-countdown {
   font-variant-numeric: tabular-nums;
   color: var(--accent);
+}
+
+.gate-hint {
+  margin-top: 1rem;
+  font-family: 'EB Garamond', serif;
+  font-size: 0.78rem;
+  font-style: italic;
+  color: var(--ink-soft);
+  line-height: 1.5;
 }
 
 .gate-actions {

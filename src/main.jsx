@@ -5,6 +5,9 @@ import './styles/global.css'
 import './styles/book.css'
 import './styles/letter.css'
 import './styles/quiz.css'
+import './styles/proposal.css'
+import './styles/timeline.css'
+import './styles/settings.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import confetti from 'canvas-confetti'
+import ProposalSequence from './ProposalSequence.jsx'
 import { setProposalRevealed, subscribeProposalReveal } from '../lib/firebase.js'
 import { getStoredIdentity, matchIdentity, storeIdentity, isAdmin } from '../lib/identity.js'
 
-export default function Proposal({ data }) {
+export default function Proposal({ data, isActive, peek = false }) {
   const [identity, setIdentity] = useState(() => getStoredIdentity())
   const [loginValue, setLoginValue] = useState('')
   const [loginError, setLoginError] = useState(false)
@@ -11,7 +11,6 @@ export default function Proposal({ data }) {
   const [revealed, setRevealed] = useState(false)
   const [confirmArmed, setConfirmArmed] = useState(false)
   const [revealing, setRevealing] = useState(false)
-  const [answered, setAnswered] = useState(false)
 
   useEffect(() => {
     let unsub = () => {}
@@ -49,16 +48,6 @@ export default function Proposal({ data }) {
     setRevealing(false)
   }
 
-  function handleYes() {
-    setAnswered(true)
-    confetti({
-      particleCount: 130,
-      spread: 75,
-      origin: { y: 0.6 },
-      colors: ['#7d2330', '#f2ede2', '#726f68', '#c9c7c2'],
-    })
-  }
-
   // ---- 1. who's here ----
   if (!identity) {
     return (
@@ -91,8 +80,10 @@ export default function Proposal({ data }) {
 
   // admin sees the real thing without ever flipping the real flag —
   // this only affects their own view, Gloria's stays sealed until
-  // Muyera actually reveals it for real
-  const effectivelyRevealed = revealed || isAdmin(identity)
+  // Muyera actually reveals it for real. `peek` extends the same
+  // private-preview idea to Muyera himself (see Gate.jsx's "check the
+  // next days" / MuyeraSettings.jsx).
+  const effectivelyRevealed = revealed || isAdmin(identity) || peek
 
   // ---- 2. not revealed yet ----
   if (!effectivelyRevealed) {
@@ -124,21 +115,15 @@ export default function Proposal({ data }) {
     )
   }
 
-  // ---- 3. revealed (or admin previewing before the real reveal) ----
+  // ---- 3. revealed (or a private preview before the real reveal) ----
   return (
-    <div className="letter-line finale-line">
-      {!revealed && <p className="quiz-eyebrow">admin preview · not revealed for real yet</p>}
-      <span className="ink" style={{ '--reveal': '100%' }}>
-        {data.text}
-      </span>
-      <span className="finale-reply">
-        {!answered && (
-          <button type="button" className="finale-answer" onClick={handleYes}>
-            {data.reply}
-          </button>
-        )}
-        <span className={answered ? 'finale-said show' : 'finale-said'}>{data.said}</span>
-      </span>
-    </div>
+    <>
+      {!revealed && (
+        <p className="quiz-eyebrow">
+          {isAdmin(identity) ? 'admin preview' : 'your private preview'} · not revealed for real yet
+        </p>
+      )}
+      <ProposalSequence identity={identity} data={data} isActive={isActive} />
+    </>
   )
 }

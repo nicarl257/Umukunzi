@@ -22,6 +22,52 @@
   padding: 0 12%;
 }
 
+/* Muyera-only — see Letter.jsx's peekMode. A quiet reminder that
+   what he's looking at isn't unsealed for real yet. */
+.peek-banner {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  background: rgba(125, 35, 48, 0.92);
+  color: #f2ede6;
+  font-family: 'Jost', sans-serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  padding: 0.55em 0.6em 0.55em 1em;
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.peek-banner button {
+  border: 1px solid rgba(242, 237, 230, 0.5);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  border-radius: 999px;
+  padding: 0.4em 0.9em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+
+.peek-banner button:hover {
+  background: rgba(242, 237, 230, 0.18);
+}
+
+@media (max-width: 640px) {
+  .peek-banner {
+    top: 8px;
+    font-size: 0.6rem;
+    max-width: 92vw;
+  }
+}
+
 .letter-sheet {
   max-width: 620px;
   width: 100%;
@@ -47,23 +93,14 @@
   display: none;
 }
 
-/* four distinct scenes sharing the same sticky viewport — each cuts
-   away entirely when the next begins, rather than growing into one
-   continuously taller card. data-active-card says which one shows. */
-.letter-sheet--daily,
+/* two sticky stages now (see Letter.jsx) — the top one only ever
+   shows .letter-sheet--intro, so it needs no toggling at all. The
+   bottom one still switches between quiz/proposal exactly as before,
+   each cutting away entirely when the next begins rather than
+   growing into one continuously taller card. */
 .letter-sheet--quiz,
 .letter-sheet--proposal {
   display: none;
-}
-
-.letter-stage[data-active-card='daily'] .letter-sheet--intro,
-.letter-stage[data-active-card='quiz'] .letter-sheet--intro,
-.letter-stage[data-active-card='proposal'] .letter-sheet--intro {
-  display: none;
-}
-
-.letter-stage[data-active-card='daily'] .letter-sheet--daily {
-  display: flex;
 }
 
 .letter-stage[data-active-card='quiz'] .letter-sheet--quiz {

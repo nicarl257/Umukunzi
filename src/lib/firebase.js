@@ -90,6 +90,35 @@ export async function subscribeProposalReveal(callback) {
   })
 }
 
+// her actual "yes" — same doc as the reveal flag, merged in so it
+// doesn't clobber `revealed`. Lets a reload after answering skip
+// straight back to the celebration instead of replaying everything.
+export async function setProposalAnswered(value) {
+  const db = await getDb()
+  if (!db) {
+    console.warn('Firebase is not configured yet — the answer was not saved remotely.')
+    return false
+  }
+  const { doc, setDoc, serverTimestamp } = await import('firebase/firestore')
+  await setDoc(
+    doc(db, 'proposal_status', 'state'),
+    { answeredYes: value, updatedAt: serverTimestamp() },
+    { merge: true }
+  )
+  return true
+}
+
+// calls back with true/false and keeps calling back live as it changes
+export async function subscribeProposalAnswered(callback) {
+  const db = await getDb()
+  if (!db) return () => {}
+
+  const { doc, onSnapshot } = await import('firebase/firestore')
+  return onSnapshot(doc(db, 'proposal_status', 'state'), (snap) => {
+    callback(!!snap.data()?.answeredYes)
+  })
+}
+
 // ---- the daily gate wall — Muyera unseals each day, past the date
 // arriving. Keyed like { day1: true, day2: true } in one doc. ----
 
@@ -103,6 +132,25 @@ export async function setDayUnsealed(dayKey, value) {
   await setDoc(
     doc(db, 'unlock_status', 'state'),
     { [dayKey]: value, updatedAt: serverTimestamp() },
+    { merge: true }
+  )
+  return true
+}
+
+// a per-day override moment (see MuyeraSettings.jsx / dates.js's
+// effectiveUnlockInfo) — same doc as the seal flags above, keyed
+// '{dayKey}_unlockAt'. Pass null to clear it and fall back to the
+// normal start-date schedule.
+export async function setDayUnlockOverride(dayKey, isoStringOrNull) {
+  const db = await getDb()
+  if (!db) {
+    console.warn('Firebase is not configured yet — the override was not saved remotely.')
+    return false
+  }
+  const { doc, setDoc, serverTimestamp } = await import('firebase/firestore')
+  await setDoc(
+    doc(db, 'unlock_status', 'state'),
+    { [`${dayKey}_unlockAt`]: isoStringOrNull || null, updatedAt: serverTimestamp() },
     { merge: true }
   )
   return true

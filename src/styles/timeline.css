@@ -1,0 +1,261 @@
+/* ---------- day 1: the memory timeline ---------- */
+/* a winding path (see MemoryTimeline.jsx's buildWavyPath) that draws
+   itself forward via stroke-dashoffset while the whole row of photos
+   slides left — both driven by the same scroll progress. Sits in its
+   own sticky stage (like the intro/quiz/proposal stages in
+   Letter.jsx) — vertical scroll gesture through that stage's trigger
+   spacer drives the horizontal motion, same "scrub, don't scroll"
+   idea the intro's ink-reveal uses. The row is wider than the visible
+   track on purpose, so only 1-2 items are ever in view together —
+   that's what gives the irregular amplitude room to breathe without
+   the photos/notes crowding each other. */
+
+.timeline-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 4vh 12%; /* clears the fixed film-rails, same convention .letter-stage uses */
+}
+
+.timeline-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.timeline-row {
+  position: relative;
+  height: 100%;
+  will-change: transform;
+}
+
+.timeline-path-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible; /* the glow filter below extends past the path's own bounds */
+}
+
+.timeline-path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px rgba(125, 35, 48, 1)) drop-shadow(0 0 16px rgba(125, 35, 48, 0.8))
+    drop-shadow(0 0 30px rgba(125, 35, 48, 0.5));
+}
+
+/* a zero-size anchor at the path's own (x, y) — children position
+   themselves off it via their own absolute left/top/transform, not
+   off the anchor's own box (which has none). */
+.timeline-anchor {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* base (not-yet-revealed) state first, so the .timeline-item--visible
+   overrides below correctly win via source order — both selectors
+   are equal specificity, so order is what decides it here. */
+.timeline-anchor .memory-photo-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.timeline-anchor .memory-note {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.memory-note--below {
+  top: calc(95px + 0.9rem);
+  transform: translateX(-50%) translateY(-16px);
+}
+
+.memory-note--above {
+  bottom: calc(95px + 0.9rem);
+  transform: translateX(-50%) translateY(16px);
+}
+
+.timeline-item--visible .memory-photo-frame {
+  opacity: 1;
+}
+
+.timeline-item--visible .memory-note {
+  opacity: 1;
+}
+
+.timeline-item--visible .memory-note--below,
+.timeline-item--visible .memory-note--above {
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline-anchor .memory-note,
+  .timeline-anchor .memory-photo-frame {
+    transition: none;
+  }
+}
+
+.memory-photo-frame {
+  width: 190px;
+  height: 190px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 6px solid #f2ede2;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+
+.memory-photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  /* same vintage-print grade the side film-rails use, so photos read
+     as the same visual language wherever they show up on the site */
+  filter: sepia(0.3) saturate(0.78) contrast(0.93) brightness(1.06) hue-rotate(-4deg);
+}
+
+/* ---------- the sticky note ---------- */
+/* a plain rectangle — the hand-drawn feel comes from the sketchy
+   filtered border layer (::before) below, not from the shape itself.
+   Keeping the note's own edges crisp keeps the caption legible;
+   distorting only the border layer keeps the "hand drawn" look from
+   fighting the text. A capped max-height keeps a long caption from
+   quietly breaking the vertical clearance the amplitude math counts on. */
+
+.memory-note {
+  width: 400px;
+  max-height: 520px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #fff3cd;
+  padding: 1.2rem 1.3rem 1.4rem;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  transform-origin: center top;
+  /* a long caption can still outgrow max-height — scrolls internally
+     rather than being silently clipped or spilling into other items */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(32, 28, 24, 0.4) transparent;
+}
+
+.memory-note::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid #201c18;
+  filter: url(#timeline-sketchy-border);
+  pointer-events: none;
+}
+
+.memory-note-text {
+  position: relative;
+  margin: 0;
+  font-family: 'Caveat', cursive;
+  font-size: 1.5rem;
+  line-height: 1.32;
+  color: #362c16;
+  text-align: center;
+  white-space: pre-line;
+}
+
+.memory-note-location {
+  position: relative;
+  margin: 0.6rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px dashed rgba(54, 44, 22, 0.35);
+  font-family: 'Caveat', cursive;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(54, 44, 22, 0.75);
+  text-align: center;
+}
+
+/* pure CSS torn tape — no image asset. Straight top edge, jagged
+   bottom/side edges, so it reads as a strip torn off a roll. */
+.memory-note-tape {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  width: 78px;
+  height: 32px;
+  transform: translateX(-50%) rotate(-2deg);
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  clip-path: polygon(
+    0% 0%,
+    9% 18%,
+    0% 34%,
+    10% 50%,
+    0% 66%,
+    9% 82%,
+    0% 100%,
+    100% 100%,
+    91% 82%,
+    100% 66%,
+    90% 50%,
+    100% 34%,
+    91% 18%,
+    100% 0%
+  );
+}
+
+/* ---------- short viewports (phones in landscape — the actual
+   primary target device for this site) ---------- */
+
+@media (max-height: 520px) {
+  .timeline-stage {
+    padding: 2vh 10%;
+  }
+
+  .memory-photo-frame {
+    width: 112px;
+    height: 112px;
+    border-width: 5px;
+  }
+
+  .memory-note {
+    width: 250px;
+    max-height: 218px;
+    padding: 0.55rem 0.7rem 0.7rem;
+  }
+
+  .memory-note--below {
+    top: calc(56px + 0.6rem);
+  }
+
+  .memory-note--above {
+    bottom: calc(56px + 0.6rem);
+  }
+
+  .memory-note-text {
+    font-size: 0.95rem;
+    line-height: 1.2;
+  }
+
+  .memory-note-location {
+    font-size: 0.72rem;
+    margin-top: 0.3rem;
+    padding-top: 0.25rem;
+  }
+
+  .memory-note-tape {
+    top: -14px;
+    width: 56px;
+    height: 24px;
+  }
+}

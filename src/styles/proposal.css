@@ -1,0 +1,342 @@
+/* ---------- day 3's post-reveal sequence ---------- */
+/* deliberately .proposal-* throughout, not .finale-* — that name is
+   already claimed by both letter.css and the dead book.css/Finale.jsx
+   pair, so reusing it would make this feature's look depend on
+   stylesheet load order by accident. */
+
+.proposal-sequence {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+/* ---------- part 1: the letter ---------- */
+
+.proposal-scroll-hint {
+  font-family: 'Jost', sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+/* the letter itself never scrolls — .ink/.ink--vertical (shared with
+   the intro paragraph, see letter.css) mask it top-to-bottom, driven
+   by wheel/touch gestures captured in ProposalSequence.jsx rather
+   than real scrollTop or the outer page's own GSAP scroll-track. */
+.proposal-letter-ink {
+  display: block;
+}
+
+.proposal-letter-text {
+  font-family: 'EB Garamond', serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ink);
+  margin: 0;
+  white-space: pre-line; /* the \n inside each stanza is a real line break */
+}
+
+.proposal-letter-text + .proposal-letter-text {
+  margin-top: 0.9rem;
+}
+
+/* a genuine full-screen takeover, not a card on a dimmed backdrop —
+   fixed to the viewport (not the letter card), solid black, well
+   above the rest of the app's z-index scale (film-rails 40, welcome
+   60, fullscreen-btn 70, gate-scrim 100) since nothing else should
+   read as present underneath a "the screen just crashed" moment. */
+.proposal-error-scrim {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8%;
+  z-index: 9000;
+  cursor: pointer;
+}
+
+.proposal-error-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2rem;
+  max-width: 380px;
+  text-align: center;
+  animation: proposal-error-flicker 0.5s ease;
+}
+
+.proposal-error-icon {
+  width: 84px;
+  height: 84px;
+  filter: drop-shadow(0 0 6px rgba(255, 40, 40, 0.9)) drop-shadow(0 0 20px rgba(255, 20, 20, 0.55));
+}
+
+.proposal-error-title {
+  font-family: 'Jost', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.6rem, 6vw, 2.4rem);
+  letter-spacing: 0.08em;
+  color: #fff;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.85), 0 0 24px rgba(255, 255, 255, 0.4);
+  margin: 0;
+}
+
+.proposal-error-message {
+  font-family: 'EB Garamond', serif;
+  font-size: 1.05rem;
+  color: rgba(255, 255, 255, 0.85);
+  margin: 0;
+}
+
+.proposal-error-hint {
+  font-family: 'Jost', sans-serif;
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.4);
+  margin: 0.4rem 0 0;
+}
+
+@keyframes proposal-error-flicker {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.15;
+  }
+  42% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proposal-error-box {
+    animation: none;
+  }
+}
+
+/* ---------- part 2: press and hold to reveal ---------- */
+
+.proposal-hold-btn {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  margin-top: 0.4rem;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none; /* this element handles its own gesture — don't let the browser also try to pan/scroll it */
+}
+
+.proposal-hold-ring-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg); /* progress starts at 12 o'clock, not 3 o'clock */
+}
+
+.proposal-hold-ring-track {
+  fill: none;
+  stroke: rgba(41, 38, 31, 0.15);
+  stroke-width: 6;
+}
+
+.proposal-hold-ring-progress {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.proposal-hold-btn-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Jost', sans-serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+
+.proposal-hold-taunt {
+  font-family: 'EB Garamond', serif;
+  font-style: italic;
+  font-size: 1.1rem;
+  color: var(--accent);
+  margin: 0;
+  opacity: 0;
+  animation: proposal-taunt-in 0.5s ease 0.15s forwards;
+}
+
+@keyframes proposal-taunt-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proposal-hold-taunt {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* ---------- part 3: the finale + the elusive no ---------- */
+
+.proposal-finale-arena {
+  position: relative;
+  min-height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4rem;
+  margin-top: 0.6rem;
+}
+
+.proposal-yes-btn {
+  font-family: 'Jost', sans-serif;
+  font-size: 0.9rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: none;
+  background: var(--accent);
+  color: var(--page);
+  padding: 1.1em 2.4em;
+  border-radius: 3px;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(125, 35, 48, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.proposal-yes-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 36px rgba(125, 35, 48, 0.45);
+}
+
+.proposal-no-btn {
+  font-family: 'Jost', sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid rgba(41, 38, 31, 0.3);
+  background: transparent;
+  color: var(--ink-soft);
+  padding: 0.4em 0.9em;
+  cursor: pointer;
+  transition: left 0.15s ease, top 0.15s ease;
+}
+
+.proposal-no-btn--placed {
+  position: absolute;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proposal-yes-btn,
+  .proposal-no-btn {
+    transition: none;
+  }
+}
+
+/* ---------- part 4: celebration ---------- */
+
+.proposal-celebration {
+  text-align: center;
+}
+
+.proposal-video-frame {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: none;
+  border-radius: 3px;
+  margin-top: 0.8rem;
+}
+
+.proposal-playlist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-top: 0.9rem;
+}
+
+.proposal-playlist-track {
+  font-family: 'Jost', sans-serif;
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid rgba(41, 38, 31, 0.25);
+  background: transparent;
+  color: var(--ink-soft);
+  padding: 0.5em 1em;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.proposal-playlist-track--active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(125, 35, 48, 0.08);
+}
+
+/* ---------- short viewports (phones in landscape) ---------- */
+/* same problem letter.css's own @media (max-height: 520px) block
+   solves for the intro/daily lines — a wide-short screen is
+   constrained by HEIGHT, not width. The card's own sizing already
+   shrinks via that shared .letter-sheet rule; this shrinks the
+   day-3 content specifically so the full poem stays reachable —
+   wheel/touch is captured to drive the reveal here, not to scroll
+   the card, so anything that doesn't fit would be unreachable. */
+@media (max-height: 520px) {
+  .proposal-sequence {
+    gap: 0.35rem;
+  }
+
+  .proposal-scroll-hint {
+    display: none; /* the fade + the gesture itself are hint enough once space is this tight */
+  }
+
+  .proposal-letter-text {
+    font-size: clamp(0.68rem, 3.2vh, 0.92rem);
+    line-height: 1.22;
+  }
+
+  .proposal-letter-text + .proposal-letter-text {
+    margin-top: 0.3rem;
+  }
+
+  .proposal-finale-arena {
+    min-height: 160px;
+    gap: 1rem;
+  }
+
+  .proposal-hold-btn {
+    width: 108px;
+    height: 108px;
+  }
+
+  .proposal-hold-taunt {
+    font-size: 0.9rem;
+  }
+}

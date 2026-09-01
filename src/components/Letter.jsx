@@ -5,17 +5,19 @@ import Gate from './Gate.jsx'
 import Quiz from './Quiz.jsx'
 import Proposal from './Proposal.jsx'
 import Welcome from './Welcome.jsx'
-import { INTRO, COUPLE_TITLE, LINES, FINALE_LINE, START_DATE } from '../data/letter.js'
-import { unlockDateFor, isUnlocked, fmtDate } from '../utils/dates.js'
-import { isAdmin } from '../lib/identity.js'
+import MemoryTimeline from './MemoryTimeline.jsx'
+import { INTRO, COUPLE_TITLE, FINALE_LINE, START_DATE } from '../data/letter.js'
+import { MEMORIES } from '../data/timeline.js'
+import { effectiveUnlockInfo, fmtDate } from '../utils/dates.js'
+import { isAdmin, skipsDateGate } from '../lib/identity.js'
 import { subscribeUnlockStatus } from '../lib/firebase.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const VH_PER_LINE = 100
 const VH_INTRO = 170 // more scroll distance for the longer opening paragraph
 const VH_TITLE = 90
-const VH_BUFFER = 45 // quiet pause after the title before the daily card cuts in
+const VH_BUFFER = 45 // quiet pause after the title before day 1's timeline begins
+const VH_TIMELINE = MEMORIES.length * 90 // scroll distance to scrub all the way through the filmstrip
 const VH_QUIZ = 70 // day 2's cut-in — the quiz itself isn't scroll-scrubbed
 const VH_PROPOSAL = 70 // day 3's cut-in — also not scroll-scrubbed
 
@@ -23,9 +25,9 @@ function vhFor(entry) {
   if (entry.type === 'intro') return VH_INTRO
   if (entry.type === 'title') return VH_TITLE
   if (entry.type === 'buffer') return VH_BUFFER
+  if (entry.type === 'timeline') return VH_TIMELINE
   if (entry.type === 'quiz') return VH_QUIZ
-  if (entry.type === 'finale') return VH_PROPOSAL
-  return VH_PER_LINE
+  return VH_PROPOSAL // finale
 }
 
 function lineClassFor(entry) {
@@ -34,22 +36,38 @@ function lineClassFor(entry) {
   return 'letter-line'
 }
 
-// which card (intro / daily / quiz / proposal) an entry belongs to
+// which sticky stage an entry belongs to — 'intro' (top stage),
+// 'timeline' (day 1's filmstrip, its own stage), or 'quiz'/'proposal'
+// (bottom stage).
 function cardFor(entry) {
+  if (entry.type === 'timeline') return 'timeline'
   if (entry.type === 'quiz') return 'quiz'
   if (entry.type === 'finale') return 'proposal'
-  if (entry.type === 'line') return 'daily'
   return 'intro' // intro, title, buffer
 }
 
 export default function Letter({ identity, onIdentified }) {
-  const stageRef = useRef(null)
+  // three sticky "cameras" now, not one — day 1's filmstrip needs its
+  // own scrub behavior (horizontal motion, not an ink reveal) and
+  // can't share a stage with intro/quiz/proposal's card-switching.
+  // Top covers intro/title/buffer, timeline is day 1's filmstrip,
+  // bottom covers quiz/proposal.
+  const topStageRef = useRef(null)
+  const timelineApiRef = useRef(null) // imperative handle exposed by MemoryTimeline — setProgress(p)
+  const bottomStageRef = useRef(null)
   const introHintRef = useRef(null)
   const inkRefs = useRef([])
   const triggerRefs = useRef([])
+  const activeCardRef = useRef('intro')
   const [unsealed, setUnsealed] = useState({})
   const [gateOpen, setGateOpen] = useState(false)
   const [tick, setTick] = useState(0)
+  const [activeCard, setActiveCard] = useState('intro')
+  // Muyera's private look-ahead — see Gate.jsx's "check the next days"
+  // button. Lets him keep scrolling past a sealed day without actually
+  // unsealing it for Gloria; never written to Firestore, resets on
+  // reload.
+  const [peekMode, setPeekMode] = useState(false)
 
   useEffect(() => {
     const id = setInterval(() => setTick((t) => t + 1), 60_000)
@@ -74,6 +92,7 @@ export default function Letter({ identity, onIdentified }) {
   }, [])
 
   const admin = isAdmin(identity)
+  const dateBypass = skipsDateGate(identity)
 
   const { entries, nextUnlockDate, awaitingUnsealKey, allUnlocked } = useMemo(() => {
     const list = [
@@ -85,19 +104,27 @@ export default function Letter({ identity, onIdentified }) {
     let sealedKey = null
     let blocked = false
 
-    // day 1 is a written line, day 2 is the compatibility quiz, and
-    // day 3 (below, as FINALE_LINE) is the proposal — the end. Each
-    // day needs its date reached AND Muyera's manual unseal (admin
-    // bypasses both entirely).
+    // day 1 is the memory timeline (scrubbed like everything else,
+    // just horizontally instead of an ink reveal — see cardFor/
+    // vhFor), day 2 is the compatibility quiz, and day 3 (below, as
+    // FINALE_LINE) is the proposal — the end. Each day needs its date
+    // reached AND Muyera's manual unseal (admin bypasses both
+    // entirely; Muyera himself skips just the date, so he can still
+    // open each day's seal for real whenever he wants, and still
+    // takes the actual quiz).
     for (let n = 1; n <= 2 && !blocked; n++) {
       const dayKey = `day${n}`
-      const unlockDate = unlockDateFor(n, START_DATE)
-      const dateOk = admin || isUnlocked(n, START_DATE)
-      const sealOk = admin || !!unsealed[dayKey]
+      // only day 2 (and the finale, below) support Muyera's date
+      // override — see MuyeraSettings.jsx — day 1 stays on the fixed
+      // schedule since there's no same-day-proposal reason to move it
+      const override = n === 2 ? unsealed.day2_unlockAt : null
+      const { date: unlockDate, unlocked: dateUnlocked } = effectiveUnlockInfo(n, START_DATE, override)
+      const dateOk = dateBypass || dateUnlocked
+      const sealOk = admin || !!unsealed[dayKey] || (peekMode && identity === 'muyera')
 
-      if (n === 2) {
+      if (n === 1) {
         if (dateOk && sealOk) {
-          list.push({ type: 'quiz', key: 'day2-quiz', n })
+          list.push({ type: 'timeline', key: 'day1-timeline', n })
           continue
         }
         blocked = true
@@ -106,10 +133,9 @@ export default function Letter({ identity, onIdentified }) {
         continue
       }
 
-      const line = LINES.find((l) => l.n === n)
-      if (!line) continue
+      // n === 2
       if (dateOk && sealOk) {
-        list.push({ type: 'line', key: `l${n}`, n, text: line.text })
+        list.push({ type: 'quiz', key: 'day2-quiz', n })
         continue
       }
       blocked = true
@@ -118,8 +144,12 @@ export default function Letter({ identity, onIdentified }) {
     }
 
     if (!blocked) {
-      const finaleUnlockDate = unlockDateFor(FINALE_LINE.n, START_DATE)
-      if (admin || isUnlocked(FINALE_LINE.n, START_DATE)) {
+      const { date: finaleUnlockDate, unlocked: finaleUnlocked } = effectiveUnlockInfo(
+        FINALE_LINE.n,
+        START_DATE,
+        unsealed.day3_unlockAt
+      )
+      if (dateBypass || finaleUnlocked) {
         list.push({ type: 'finale', key: 'finale', n: FINALE_LINE.n, text: FINALE_LINE.text })
       } else {
         firstLockedDate = finaleUnlockDate
@@ -133,7 +163,7 @@ export default function Letter({ identity, onIdentified }) {
       allUnlocked: !firstLockedDate && !sealedKey,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick, unsealed, admin])
+  }, [tick, unsealed, admin, dateBypass, identity, peekMode])
 
   inkRefs.current = []
   triggerRefs.current = []
@@ -154,17 +184,30 @@ export default function Letter({ identity, onIdentified }) {
           scrub: 0.5,
           onUpdate: (self) => {
             const p = self.progress
-            if (ink) {
+            if (entry.type === 'timeline') {
+              timelineApiRef.current?.setProgress(p)
+            } else if (ink) {
               ink.style.setProperty('--reveal', `${(p * 100).toFixed(2)}%`)
               ink.parentElement.classList.toggle('active', p > 0 && p < 1)
               ink.parentElement.classList.toggle('done', p >= 1)
             }
             const card = p > 0 ? cardFor(entry) : cardFor(entries[i - 1] ?? entry)
-            stageRef.current?.setAttribute('data-active-card', card)
+            // 'timeline' has no letter-sheet card to toggle — its own
+            // sticky stage's visibility is purely a scroll-stage-block
+            // containing-block thing, not a data-active-card thing
+            if (card === 'intro') {
+              topStageRef.current?.setAttribute('data-active-card', card)
+            } else if (card === 'quiz' || card === 'proposal') {
+              bottomStageRef.current?.setAttribute('data-active-card', card)
+            }
+            if (activeCardRef.current !== card) {
+              activeCardRef.current = card
+              setActiveCard(card)
+            }
           },
         })
       })
-    }, stageRef)
+    }, topStageRef)
 
     // entries can change size after mount (identity resolving, a day
     // getting unsealed) — re-measure so trigger start/end positions
@@ -239,6 +282,48 @@ export default function Letter({ identity, onIdentified }) {
     }
   }, [allUnlocked, entries.length])
 
+  // ---- the quiz is a form, not a scroll-through — lock the page in
+  // place while it's the active card, so an accidental swipe/scroll
+  // doesn't fight with tapping an option or typing an answer.
+  // Blocks the scroll GESTURE itself (wheel/touch/keys) rather than
+  // toggling overflow:hidden on html/body — that seemed simpler, but
+  // it strips .letter-stage of its scrolling ancestor and breaks
+  // position:sticky, which snaps the whole stage to its unstuck
+  // static position (scrolled far off-screen). preventDefault on the
+  // input events keeps the page's real scrollability intact. ----
+  useEffect(() => {
+    if (activeCard !== 'quiz') return
+
+    function preventScroll(e) {
+      e.preventDefault()
+    }
+    function preventScrollKeys(e) {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' ', 'Home', 'End'].includes(e.key)) {
+        e.preventDefault()
+      }
+    }
+
+    window.addEventListener('wheel', preventScroll, { passive: false })
+    window.addEventListener('touchmove', preventScroll, { passive: false })
+    window.addEventListener('keydown', preventScrollKeys)
+    return () => {
+      window.removeEventListener('wheel', preventScroll)
+      window.removeEventListener('touchmove', preventScroll)
+      window.removeEventListener('keydown', preventScrollKeys)
+    }
+  }, [activeCard])
+
+  // scroll lock means the normal scroll-driven handoff to day 3 can't
+  // happen on its own while on the quiz — this jumps straight into
+  // the finale's trigger range so data-active-card flips to it.
+  function handleAdvanceToProposal() {
+    const quizIndex = entries.findIndex((e) => e.type === 'quiz')
+    const nextTrigger = triggerRefs.current[quizIndex + 1]
+    if (!nextTrigger) return
+    const top = nextTrigger.getBoundingClientRect().top + window.scrollY
+    window.scrollTo({ top: top + 20, behavior: 'smooth' })
+  }
+
   function handleRevisit() {
     setGateOpen(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -246,59 +331,114 @@ export default function Letter({ identity, onIdentified }) {
   function handleWait() {
     setGateOpen(false)
   }
+  // Muyera-only: look ahead at what's next without unsealing it for
+  // real — see the peekMode state declaration above.
+  function handlePeek() {
+    setPeekMode(true)
+    setGateOpen(false)
+  }
 
   if (!identity) {
     return <Welcome onIdentified={onIdentified} />
   }
+
+  // each later stage only belongs in the document once something's
+  // actually unlocked for it — otherwise it'd be a real, reachable
+  // 100vh sticky element sitting there with no triggers gating it,
+  // exposing content before its day is really unlocked (day 1
+  // unlocked but day 2 not yet is a real, valid state, and so on).
+  const hasTimelineStage = entries.some((entry) => cardFor(entry) === 'timeline')
+  const hasBottomStage = entries.some((entry) => cardFor(entry) === 'quiz' || cardFor(entry) === 'proposal')
 
   return (
     <div className="scroll-track">
       <p className="intro-hint" ref={introHintRef}>
         scroll to begin reading
       </p>
-      <div className="letter-stage" ref={stageRef} data-active-card="intro">
-        <div className="letter-sheet letter-sheet--intro">
-          {entries
-            .map((entry, i) => ({ entry, i }))
-            .filter(({ entry }) => entry.type === 'intro' || entry.type === 'title')
-            .map(({ entry, i }) => (
-              <p key={entry.key} className={lineClassFor(entry)}>
-                <span
-                  className={entry.type === 'intro' ? 'ink ink--vertical' : 'ink'}
-                  ref={(el) => (inkRefs.current[i] = el)}
-                >
-                  {entry.text}
-                </span>
-              </p>
-            ))}
+      {peekMode && identity === 'muyera' && (
+        <div className="peek-banner">
+          <span>previewing — Gloria still sees it sealed</span>
+          <button type="button" onClick={() => setPeekMode(false)}>
+            exit preview
+          </button>
         </div>
-        <div className="letter-sheet letter-sheet--daily">
-          {entries
-            .map((entry, i) => ({ entry, i }))
-            .filter(({ entry }) => entry.type === 'line')
-            .map(({ entry, i }) => (
-              <p key={entry.key} className={lineClassFor(entry)}>
-                <span className="ink" ref={(el) => (inkRefs.current[i] = el)}>
-                  {entry.text}
-                </span>
-              </p>
-            ))}
+      )}
+      <div className="scroll-stage-block">
+        <div className="letter-stage" ref={topStageRef} data-active-card="intro">
+          <div className="letter-sheet letter-sheet--intro">
+            {entries
+              .map((entry, i) => ({ entry, i }))
+              .filter(({ entry }) => entry.type === 'intro' || entry.type === 'title')
+              .map(({ entry, i }) => (
+                <p key={entry.key} className={lineClassFor(entry)}>
+                  <span
+                    className={entry.type === 'intro' ? 'ink ink--vertical' : 'ink'}
+                    ref={(el) => (inkRefs.current[i] = el)}
+                  >
+                    {entry.text}
+                  </span>
+                </p>
+              ))}
+          </div>
         </div>
-        <div className="letter-sheet letter-sheet--quiz">
-          <Quiz />
-        </div>
-        <div className="letter-sheet letter-sheet--proposal">
-          <Proposal data={FINALE_LINE} />
-        </div>
+        {entries
+          .map((entry, i) => ({ entry, i }))
+          .filter(({ entry }) => cardFor(entry) === 'intro')
+          .map(({ entry, i }) => (
+            <div
+              className="scroll-trigger"
+              key={`trigger-${entry.key}`}
+              style={{ height: `${vhFor(entry)}vh` }}
+              ref={(el) => (triggerRefs.current[i] = el)}
+            />
+          ))}
       </div>
-      {entries.map((entry) => (
-        <div
-          className="scroll-trigger"
-          key={`trigger-${entry.key}`}
-          style={{ height: `${vhFor(entry)}vh` }}
-          ref={(el) => triggerRefs.current.push(el)}
-        />
-      ))}
+
+      {hasTimelineStage && (
+        <div className="scroll-stage-block">
+          <MemoryTimeline ref={timelineApiRef} />
+          {entries
+            .map((entry, i) => ({ entry, i }))
+            .filter(({ entry }) => cardFor(entry) === 'timeline')
+            .map(({ entry, i }) => (
+              <div
+                className="scroll-trigger"
+                key={`trigger-${entry.key}`}
+                style={{ height: `${vhFor(entry)}vh` }}
+                ref={(el) => (triggerRefs.current[i] = el)}
+              />
+            ))}
+        </div>
+      )}
+
+      {hasBottomStage && (
+        <div className="scroll-stage-block">
+          <div className="letter-stage" ref={bottomStageRef} data-active-card="quiz">
+            <div className="letter-sheet letter-sheet--quiz">
+              <Quiz onNext={handleAdvanceToProposal} />
+            </div>
+            <div className="letter-sheet letter-sheet--proposal">
+              <Proposal
+                data={FINALE_LINE}
+                isActive={activeCard === 'proposal'}
+                peek={peekMode && identity === 'muyera'}
+              />
+            </div>
+          </div>
+          {entries
+            .map((entry, i) => ({ entry, i }))
+            .filter(({ entry }) => cardFor(entry) === 'quiz' || cardFor(entry) === 'proposal')
+            .map(({ entry, i }) => (
+              <div
+                className="scroll-trigger"
+                key={`trigger-${entry.key}`}
+                style={{ height: `${vhFor(entry)}vh` }}
+                ref={(el) => (triggerRefs.current[i] = el)}
+              />
+            ))}
+        </div>
+      )}
+
       <div className="scroll-end-spacer" style={{ height: '100vh' }} />
       {gateOpen && (
         <Gate
@@ -306,6 +446,7 @@ export default function Letter({ identity, onIdentified }) {
           awaitingUnsealKey={awaitingUnsealKey}
           onRevisit={handleRevisit}
           onWait={handleWait}
+          onPeek={handlePeek}
         />
       )}
     </div>
