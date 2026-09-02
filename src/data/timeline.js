@@ -56,6 +56,6 @@ export const MEMORIES = [
       { photo: '/media/timeline-09.jpeg', focus: '50% 24%' },
       { photo: '/media/timeline-10.jpeg', focus: '50% 26%' },
     ],
-    note: '( EDIT ME — the shared caption for these three )',
+    note: 'I have found peace in you,\nand I carry zero regrets.\nMy only wish is to grow old by your side.\n\nAnd if I have to go before you,\nI\'ll keep your picture tucked in my pocket,\njust so I can show everyone in heaven\nwho it was that made me a better man.',
   },
 ]
