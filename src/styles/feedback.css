@@ -1,0 +1,258 @@
+/* ---------- day 1 wrap-up: Gloria's comments + Muyera's replies ---------- */
+
+.feedback-face {
+  width: 100%;
+}
+
+.feedback-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.feedback-photo-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.feedback-photo-chip {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  padding: 0;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 0.2s ease, border-color 0.2s ease;
+}
+
+.feedback-photo-chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: sepia(0.3) saturate(0.78) contrast(0.93) brightness(1.06) hue-rotate(-4deg);
+}
+
+.feedback-photo-chip:hover {
+  opacity: 0.85;
+}
+
+.feedback-photo-chip.selected {
+  opacity: 1;
+  border-color: var(--accent);
+}
+
+.feedback-photo-chip--general {
+  width: auto;
+  height: 44px;
+  border-radius: 999px;
+  padding: 0 0.9em;
+  display: flex;
+  align-items: center;
+  font-family: 'Jost', sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.feedback-photo-chip--general.selected {
+  color: var(--accent);
+}
+
+/* ---------- the feed ---------- */
+
+.feedback-comments {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid rgba(41, 38, 31, 0.12);
+}
+
+.feedback-empty {
+  margin: 0;
+  font-family: 'EB Garamond', serif;
+  font-style: italic;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.feedback-comment {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+}
+
+.feedback-avatar {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Jost', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #f2ede6;
+}
+
+.feedback-avatar--gloria {
+  background: var(--accent);
+}
+
+.feedback-avatar--muyera {
+  background: var(--ink-soft);
+}
+
+.feedback-comment-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.feedback-comment-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+
+.feedback-comment-author {
+  font-family: 'Jost', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.feedback-comment-time {
+  font-family: 'Jost', sans-serif;
+  font-size: 0.64rem;
+  color: var(--ink-soft);
+}
+
+.feedback-comment-photo {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.feedback-comment-photo img {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  filter: sepia(0.3) saturate(0.78) contrast(0.93) brightness(1.06) hue-rotate(-4deg);
+}
+
+.feedback-comment-photo span {
+  font-family: 'Jost', sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.feedback-comment-text {
+  margin: 0;
+  font-family: 'EB Garamond', serif;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--ink);
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+/* ---------- replies, nested under a comment ---------- */
+
+.feedback-reply {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin-top: 0.3rem;
+  padding-left: 0.9rem;
+  border-left: 2px solid rgba(41, 38, 31, 0.12);
+}
+
+.feedback-reply .feedback-avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 0.66rem;
+}
+
+.feedback-reply-toggle {
+  align-self: flex-start;
+  margin-top: 0.1rem;
+  margin-left: 0.9rem;
+  border: none;
+  background: transparent;
+  font-family: 'Jost', sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  cursor: pointer;
+  padding: 0;
+  opacity: 0.75;
+}
+
+.feedback-reply-toggle:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+.feedback-reply-box {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+  margin-left: 0.9rem;
+}
+
+.feedback-reply-box input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: 'EB Garamond', serif;
+  font-size: 0.88rem;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid rgba(41, 38, 31, 0.35);
+  padding: 0.3em 0.1em;
+  color: var(--ink);
+}
+
+.feedback-reply-box input:focus {
+  outline: none;
+  border-bottom-color: var(--ink);
+}
+
+.feedback-reply-box button {
+  flex: 0 0 auto;
+  font-family: 'Jost', sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  padding: 0.4em 0.8em;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.feedback-reply-box button:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--page);
+}
+
+.feedback-reply-box button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

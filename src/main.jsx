@@ -8,6 +8,7 @@ import './styles/quiz.css'
 import './styles/proposal.css'
 import './styles/timeline.css'
 import './styles/settings.css'
+import './styles/feedback.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

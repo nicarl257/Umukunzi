@@ -7,6 +7,10 @@
 // type: 'mcq'  — scored: counts toward the compatibility chart.
 // type: 'text' — free typing: shown to both of you, but excluded
 //                from the compatibility score entirely.
+//
+// Multiple-choice and open questions are interleaved on purpose —
+// keeps the quiz feeling like a conversation instead of "here's the
+// scored part, here's the homework part."
 // ============================================================
 
 export const QUESTIONS = [
@@ -23,6 +27,11 @@ export const QUESTIONS = [
   },
   {
     id: 'q2',
+    type: 'text',
+    prompt: "What's one memory with me you never want to forget?",
+  },
+  {
+    id: 'q3',
     type: 'mcq',
     prompt: 'How do you most naturally show love?',
     options: [
@@ -33,7 +42,12 @@ export const QUESTIONS = [
     ],
   },
   {
-    id: 'q3',
+    id: 'q4',
+    type: 'text',
+    prompt: 'What is one way I can improve as your partner?',
+  },
+  {
+    id: 'q5',
     type: 'mcq',
     prompt: 'When we disagree, what helps most?',
     options: [
@@ -44,7 +58,12 @@ export const QUESTIONS = [
     ],
   },
   {
-    id: 'q4',
+    id: 'q6',
+    type: 'text',
+    prompt: "What's something you've never told me but want to now?",
+  },
+  {
+    id: 'q7',
     type: 'mcq',
     prompt: 'Where do you picture us growing old?',
     options: [
@@ -55,7 +74,12 @@ export const QUESTIONS = [
     ],
   },
   {
-    id: 'q5',
+    id: 'q8',
+    type: 'text',
+    prompt: 'How do you feel about the way we express love to each other?',
+  },
+  {
+    id: 'q9',
     type: 'mcq',
     prompt: "What's non-negotiable for our future?",
     options: [
@@ -66,7 +90,12 @@ export const QUESTIONS = [
     ],
   },
   {
-    id: 'q6',
+    id: 'q10',
+    type: 'text',
+    prompt: "What's a secret you almost told me but held back?",
+  },
+  {
+    id: 'q11',
     type: 'mcq',
     prompt: 'Pick the weekend that sounds like "us":',
     options: [
@@ -77,7 +106,12 @@ export const QUESTIONS = [
     ],
   },
   {
-    id: 'q7',
+    id: 'q12',
+    type: 'text',
+    prompt: 'What makes you sure about us even on our hardest days?',
+  },
+  {
+    id: 'q13',
     type: 'mcq',
     prompt: 'What matters most when things get hard?',
     options: [
@@ -88,13 +122,18 @@ export const QUESTIONS = [
     ],
   },
   {
-    id: 'q8',
+    id: 'q14',
+    type: 'text',
+    prompt: 'Describe "us" in one sentence.',
+  },
+  {
+    id: 'q15',
     type: 'mcq',
     prompt: 'If "us" was one word, it\'d be:',
     options: ['Adventure', 'Home', 'Growth', 'Forever'],
   },
   {
-    id: 'q9',
+    id: 'q16',
     type: 'mcq',
     prompt: 'Morning person or night owl?',
     options: [
@@ -105,7 +144,12 @@ export const QUESTIONS = [
     ],
   },
   {
-    id: 'q10',
+    id: 'q17',
+    type: 'text',
+    prompt: "Do you feel like we support each other's dreams?",
+  },
+  {
+    id: 'q18',
     type: 'mcq',
     prompt: 'How do you recharge after a long day?',
     options: [
@@ -116,13 +160,23 @@ export const QUESTIONS = [
     ],
   },
   {
-    id: 'q11',
+    id: 'q19',
+    type: 'text',
+    prompt: 'Who do you still think about but would never admit it?',
+  },
+  {
+    id: 'q20',
     type: 'mcq',
     prompt: 'Biggest priority for the next five years?',
     options: ['Career and growth', 'Family', 'Travel and experiences', 'Building a home together'],
   },
   {
-    id: 'q12',
+    id: 'q21',
+    type: 'text',
+    prompt: "What's something you know but pretend you don't know?",
+  },
+  {
+    id: 'q22',
     type: 'mcq',
     prompt: 'How do you handle stress?',
     options: [
@@ -133,7 +187,12 @@ export const QUESTIONS = [
     ],
   },
   {
-    id: 'q13',
+    id: 'q23',
+    type: 'text',
+    prompt: 'If you could write me one line right now, what would it say?',
+  },
+  {
+    id: 'q24',
     type: 'mcq',
     prompt: 'How do you like to receive love?',
     options: [
@@ -144,7 +203,12 @@ export const QUESTIONS = [
     ],
   },
   {
-    id: 'q14',
+    id: 'q25',
+    type: 'text',
+    prompt: "What's something you saw but chose to keep quiet about?",
+  },
+  {
+    id: 'q26',
     type: 'mcq',
     prompt: 'Pick a shared tradition for us:',
     options: [
@@ -155,7 +219,12 @@ export const QUESTIONS = [
     ],
   },
   {
-    id: 'q15',
+    id: 'q27',
+    type: 'text',
+    prompt: "What's something you remember but will never talk about?",
+  },
+  {
+    id: 'q28',
     type: 'mcq',
     prompt: 'What does "home" feel like to you?',
     options: [
@@ -166,7 +235,12 @@ export const QUESTIONS = [
     ],
   },
   {
-    id: 'q16',
+    id: 'q29',
+    type: 'text',
+    prompt: "What's one secret you'll take to your grave?",
+  },
+  {
+    id: 'q30',
     type: 'mcq',
     prompt: "What's your ideal way to spend a rainy day together?",
     options: [
@@ -175,25 +249,5 @@ export const QUESTIONS = [
       'Reading, each in our own world but side by side',
       'Talking for hours about everything and nothing',
     ],
-  },
-  {
-    id: 'q17',
-    type: 'text',
-    prompt: "What's one memory with me you never want to forget?",
-  },
-  {
-    id: 'q18',
-    type: 'text',
-    prompt: "What's something you've never told me but want to now?",
-  },
-  {
-    id: 'q19',
-    type: 'text',
-    prompt: 'Describe "us" in one sentence.',
-  },
-  {
-    id: 'q20',
-    type: 'text',
-    prompt: 'If you could write me one line right now, what would it say?',
   },
 ]

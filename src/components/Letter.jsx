@@ -6,6 +6,7 @@ import Quiz from './Quiz.jsx'
 import Proposal from './Proposal.jsx'
 import Welcome from './Welcome.jsx'
 import MemoryTimeline from './MemoryTimeline.jsx'
+import TimelineFeedback from './TimelineFeedback.jsx'
 import { INTRO, COUPLE_TITLE, FINALE_LINE, START_DATE } from '../data/letter.js'
 import { MEMORIES } from '../data/timeline.js'
 import { effectiveUnlockInfo, fmtDate } from '../utils/dates.js'
@@ -18,26 +19,31 @@ const VH_INTRO = 170 // more scroll distance for the longer opening paragraph
 const VH_TITLE = 90
 const VH_BUFFER = 45 // quiet pause after the title before day 1's timeline begins
 const VH_TIMELINE = MEMORIES.length * 90 // scroll distance to scrub all the way through the filmstrip
+const VH_FEEDBACK = 90 // day 1's wrap-up cut-in — comments/replies, not scroll-scrubbed either
 const VH_QUIZ = 70 // day 2's cut-in — the quiz itself isn't scroll-scrubbed
-// day 3's cut-in isn't scroll-scrubbed either, but it still needs to
-// be tall enough that a "safe" landing spot exists inside it — see
-// handleAdvanceToProposal. The bottom .letter-stage (100vh) sits
-// ahead of both entries' spacers in that scroll-stage-block's normal
-// flow, so once scrolled position passes (VH_QUIZ + VH_PROPOSAL) vh
-// from the block's start, the stage starts UNSTICKING (sliding away
-// for the next stage/end-of-page). Since day 3 is the very last
-// entry, its whole spacer only avoids that zone once VH_PROPOSAL is
-// bigger than the stage's own 100vh — otherwise the "next: day
-// three" button jumps straight into a spot that's already sliding
-// off-screen, which is exactly the "why is day three up there" bug.
-const BOTTOM_STAGE_VH = 100
-const VH_PROPOSAL = 260
+const VH_PROPOSAL = 90 // day 3's cut-in — also not scroll-scrubbed
+// The bottom .letter-stage (100vh) sits ahead of feedback/quiz/
+// proposal's spacers in that scroll-stage-block's normal flow, so
+// once scrolled position passes (sum of whichever of those spacers
+// currently exist) vh from the block's start, the stage starts
+// UNSTICKING (sliding away). Which entry ends up LAST varies by
+// viewer — Gloria might only have feedback+quiz until day 3 unlocks
+// for her, while Muyera (bypassing the date gate) already has all
+// three — so whichever entry is currently last needs its own safety
+// margin, not just proposal specifically (that was the "why is day
+// three up there" bug, and it turned out to just as easily be quiz:
+// "continue to day two" landing in what was, for Gloria specifically,
+// already the unstick zone). This buffer gets added to whichever
+// entry is rendered last below, so there's always a safe landing
+// spot right after any of them, regardless of what's unlocked yet.
+const VH_TAIL_BUFFER = 200
 
 function vhFor(entry) {
   if (entry.type === 'intro') return VH_INTRO
   if (entry.type === 'title') return VH_TITLE
   if (entry.type === 'buffer') return VH_BUFFER
   if (entry.type === 'timeline') return VH_TIMELINE
+  if (entry.type === 'feedback') return VH_FEEDBACK
   if (entry.type === 'quiz') return VH_QUIZ
   return VH_PROPOSAL // finale
 }
@@ -49,10 +55,11 @@ function lineClassFor(entry) {
 }
 
 // which sticky stage an entry belongs to — 'intro' (top stage),
-// 'timeline' (day 1's filmstrip, its own stage), or 'quiz'/'proposal'
-// (bottom stage).
+// 'timeline' (day 1's filmstrip, its own stage), or
+// 'feedback'/'quiz'/'proposal' (bottom stage).
 function cardFor(entry) {
   if (entry.type === 'timeline') return 'timeline'
+  if (entry.type === 'feedback') return 'feedback'
   if (entry.type === 'quiz') return 'quiz'
   if (entry.type === 'finale') return 'proposal'
   return 'intro' // intro, title, buffer
@@ -137,6 +144,10 @@ export default function Letter({ identity, onIdentified }) {
       if (n === 1) {
         if (dateOk && sealOk) {
           list.push({ type: 'timeline', key: 'day1-timeline', n })
+          // the wrap-up (Gloria's comments + Muyera's replies) rides
+          // along on day 1's own unlock — it's a continuation of the
+          // same day, not a separately-scheduled one
+          list.push({ type: 'feedback', key: 'day1-feedback', n })
           continue
         }
         blocked = true
@@ -209,7 +220,7 @@ export default function Letter({ identity, onIdentified }) {
             // containing-block thing, not a data-active-card thing
             if (card === 'intro') {
               topStageRef.current?.setAttribute('data-active-card', card)
-            } else if (card === 'quiz' || card === 'proposal') {
+            } else if (card === 'feedback' || card === 'quiz' || card === 'proposal') {
               bottomStageRef.current?.setAttribute('data-active-card', card)
             }
             if (activeCardRef.current !== card) {
@@ -294,9 +305,10 @@ export default function Letter({ identity, onIdentified }) {
     }
   }, [allUnlocked, entries.length])
 
-  // ---- the quiz is a form, not a scroll-through — lock the page in
-  // place while it's the active card, so an accidental swipe/scroll
-  // doesn't fight with tapping an option or typing an answer.
+  // ---- the quiz (and the wrap-up's comment box) are forms, not a
+  // scroll-through — lock the page in place while either is the
+  // active card, so an accidental swipe/scroll doesn't fight with
+  // tapping an option or typing a comment/answer.
   // Blocks the scroll GESTURE itself (wheel/touch/keys) rather than
   // toggling overflow:hidden on html/body — that seemed simpler, but
   // it strips .letter-stage of its scrolling ancestor and breaks
@@ -304,42 +316,93 @@ export default function Letter({ identity, onIdentified }) {
   // static position (scrolled far off-screen). preventDefault on the
   // input events keeps the page's real scrollability intact. ----
   useEffect(() => {
-    if (activeCard !== 'quiz') return
+    if (activeCard !== 'quiz' && activeCard !== 'feedback') return
+
+    // the card itself (.letter-sheet) can scroll internally — it's
+    // capped at max-height:90vh with its own overflow-y:auto, and the
+    // feedback card in particular grows with every comment Gloria
+    // posts. Blocking wheel/touch unconditionally, like this used to,
+    // also blocked scrolling THAT, which could scroll its own
+    // "continue" button permanently out of reach with no way back —
+    // exactly what the quiz-lock was never meant to do. This only
+    // blocks the gesture once the card has no more room to move in
+    // that direction, so it can't chain into unsticking the page.
+    function cardScrollRoom(target, deltaY) {
+      const sheet = target.closest?.('.letter-sheet')
+      if (!sheet) return false
+      const atTop = sheet.scrollTop <= 0
+      const atBottom = sheet.scrollTop + sheet.clientHeight >= sheet.scrollHeight - 1
+      return (deltaY > 0 && !atBottom) || (deltaY < 0 && !atTop)
+    }
 
     function preventScroll(e) {
+      if (cardScrollRoom(e.target, e.deltaY)) return
       e.preventDefault()
     }
+
+    let touchStartY = null
+    function onTouchStart(e) {
+      touchStartY = e.touches[0].clientY
+    }
+    function preventTouchScroll(e) {
+      if (touchStartY == null) {
+        e.preventDefault()
+        return
+      }
+      const currentY = e.touches[0].clientY
+      const deltaY = touchStartY - currentY // positive = finger moving up = scrolling down
+      if (cardScrollRoom(e.target, deltaY)) {
+        touchStartY = currentY
+        return
+      }
+      e.preventDefault()
+    }
+
     function preventScrollKeys(e) {
-      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' ', 'Home', 'End'].includes(e.key)) {
+      if (
+        ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' ', 'Home', 'End'].includes(e.key) &&
+        !cardScrollRoom(e.target, e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home' ? -1 : 1)
+      ) {
         e.preventDefault()
       }
     }
 
     window.addEventListener('wheel', preventScroll, { passive: false })
-    window.addEventListener('touchmove', preventScroll, { passive: false })
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchmove', preventTouchScroll, { passive: false })
     window.addEventListener('keydown', preventScrollKeys)
     return () => {
       window.removeEventListener('wheel', preventScroll)
-      window.removeEventListener('touchmove', preventScroll)
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchmove', preventTouchScroll)
       window.removeEventListener('keydown', preventScrollKeys)
     }
   }, [activeCard])
 
-  // scroll lock means the normal scroll-driven handoff to day 3 can't
-  // happen on its own while on the quiz — this jumps straight into
-  // the finale's trigger range so data-active-card flips to it. Landing
-  // just barely inside that range (rather than partway through it)
-  // used to put the stage smack in its own unstick zone — see
-  // VH_PROPOSAL's comment — so this aims for the middle of the safe
-  // window instead, comfortably before the stage starts sliding away.
-  function handleAdvanceToProposal() {
-    const quizIndex = entries.findIndex((e) => e.type === 'quiz')
-    const nextTrigger = triggerRefs.current[quizIndex + 1]
+  // scroll lock means the normal scroll-driven handoff between bottom-
+  // stage cards can't happen on its own — this jumps straight into
+  // the next entry's trigger range so data-active-card flips to it. A
+  // small fixed offset is enough now that whichever entry is
+  // currently LAST always carries VH_TAIL_BUFFER after it (see that
+  // constant's comment) — every entry has a safe landing spot right
+  // past its own start, whether or not it happens to be the last one
+  // for this particular viewer.
+  function advanceWithinBottomStage(fromType) {
+    const fromIndex = entries.findIndex((e) => e.type === fromType)
+    const nextTrigger = triggerRefs.current[fromIndex + 1]
     if (!nextTrigger) return
     const top = nextTrigger.getBoundingClientRect().top + window.scrollY
-    const safeRoomVh = Math.max(0, VH_PROPOSAL - BOTTOM_STAGE_VH)
-    const landingOffsetPx = (safeRoomVh * 0.4 * window.innerHeight) / 100
-    window.scrollTo({ top: top + Math.max(20, landingOffsetPx), behavior: 'smooth' })
+    window.scrollTo({ top: top + 40, behavior: 'smooth' })
+  }
+
+  // the wrap-up's comment box locks scroll too (see the effect
+  // above), so this is the only way from it into day two.
+  function handleAdvanceToQuiz() {
+    advanceWithinBottomStage('feedback')
+  }
+
+  function handleAdvanceToProposal() {
+    advanceWithinBottomStage('quiz')
   }
 
   function handleRevisit() {
@@ -366,7 +429,9 @@ export default function Letter({ identity, onIdentified }) {
   // exposing content before its day is really unlocked (day 1
   // unlocked but day 2 not yet is a real, valid state, and so on).
   const hasTimelineStage = entries.some((entry) => cardFor(entry) === 'timeline')
-  const hasBottomStage = entries.some((entry) => cardFor(entry) === 'quiz' || cardFor(entry) === 'proposal')
+  const hasBottomStage = entries.some(
+    (entry) => cardFor(entry) === 'feedback' || cardFor(entry) === 'quiz' || cardFor(entry) === 'proposal'
+  )
 
   return (
     <div className="scroll-track">
@@ -431,7 +496,10 @@ export default function Letter({ identity, onIdentified }) {
 
       {hasBottomStage && (
         <div className="scroll-stage-block">
-          <div className="letter-stage" ref={bottomStageRef} data-active-card="quiz">
+          <div className="letter-stage" ref={bottomStageRef} data-active-card="feedback">
+            <div className="letter-sheet letter-sheet--feedback">
+              <TimelineFeedback identity={identity} onNext={handleAdvanceToQuiz} />
+            </div>
             <div className="letter-sheet letter-sheet--quiz">
               <Quiz onNext={handleAdvanceToProposal} />
             </div>
@@ -443,17 +511,23 @@ export default function Letter({ identity, onIdentified }) {
               />
             </div>
           </div>
-          {entries
-            .map((entry, i) => ({ entry, i }))
-            .filter(({ entry }) => cardFor(entry) === 'quiz' || cardFor(entry) === 'proposal')
-            .map(({ entry, i }) => (
+          {(() => {
+            const bottomEntries = entries
+              .map((entry, i) => ({ entry, i }))
+              .filter(({ entry }) => cardFor(entry) === 'feedback' || cardFor(entry) === 'quiz' || cardFor(entry) === 'proposal')
+            return bottomEntries.map(({ entry, i }, idx) => (
               <div
                 className="scroll-trigger"
                 key={`trigger-${entry.key}`}
-                style={{ height: `${vhFor(entry)}vh` }}
+                style={{
+                  // whichever entry is currently LAST for this viewer
+                  // gets the tail buffer — see VH_TAIL_BUFFER above
+                  height: `${vhFor(entry) + (idx === bottomEntries.length - 1 ? VH_TAIL_BUFFER : 0)}vh`,
+                }}
                 ref={(el) => (triggerRefs.current[i] = el)}
               />
-            ))}
+            ))
+          })()}
         </div>
       )}
 

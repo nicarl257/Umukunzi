@@ -168,6 +168,62 @@ export async function subscribeUnlockStatus(callback) {
   })
 }
 
+// ---- day 1's wrap-up — Gloria's reflections on the memory timeline,
+// each optionally pinned to one photo, with Muyera able to reply to
+// each one. One document per comment (a subcollection, not one big
+// array field) so her posting a new comment and him replying to an
+// older one can never race each other into overwriting one write with
+// the other. ----
+
+export async function addTimelineComment(photoIndex, author, text) {
+  const db = await getDb()
+  if (!db) {
+    console.warn('Firebase is not configured yet — the comment was not saved remotely.')
+    return false
+  }
+  const { collection, addDoc, serverTimestamp } = await import('firebase/firestore')
+  await addDoc(collection(db, 'timeline_feedback'), {
+    photoIndex: photoIndex ?? null,
+    author,
+    text,
+    createdAt: serverTimestamp(),
+    replies: [],
+  })
+  return true
+}
+
+// replies live as a plain array on the comment's own doc — only
+// Muyera ever writes to it, so there's no concurrent-writer risk the
+// way the top-level comments would have if they worked the same way.
+// serverTimestamp() can't be used inside arrayUnion, so this stamps
+// the reply with the client's own clock instead.
+export async function addTimelineCommentReply(commentId, author, text) {
+  const db = await getDb()
+  if (!db) {
+    console.warn('Firebase is not configured yet — the reply was not saved remotely.')
+    return false
+  }
+  const { doc, updateDoc, arrayUnion } = await import('firebase/firestore')
+  await updateDoc(doc(db, 'timeline_feedback', commentId), {
+    replies: arrayUnion({ author, text, createdAt: new Date().toISOString() }),
+  })
+  return true
+}
+
+// calls back with every comment (oldest first), each shaped like
+// { id, photoIndex, author, text, createdAt, replies: [...] }, and
+// keeps calling back live as comments/replies come in from either side.
+export async function subscribeTimelineComments(callback) {
+  const db = await getDb()
+  if (!db) return () => {}
+
+  const { collection, query, orderBy, onSnapshot } = await import('firebase/firestore')
+  const q = query(collection(db, 'timeline_feedback'), orderBy('createdAt', 'asc'))
+  return onSnapshot(q, (snap) => {
+    callback(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+  })
+}
+
 export function firebaseIsConfigured() {
   return isConfigured
 }

@@ -95,12 +95,17 @@
 
 /* two sticky stages now (see Letter.jsx) — the top one only ever
    shows .letter-sheet--intro, so it needs no toggling at all. The
-   bottom one still switches between quiz/proposal exactly as before,
-   each cutting away entirely when the next begins rather than
-   growing into one continuously taller card. */
+   bottom one switches between feedback/quiz/proposal, each cutting
+   away entirely when the next begins rather than growing into one
+   continuously taller card. */
+.letter-sheet--feedback,
 .letter-sheet--quiz,
 .letter-sheet--proposal {
   display: none;
+}
+
+.letter-stage[data-active-card='feedback'] .letter-sheet--feedback {
+  display: flex;
 }
 
 .letter-stage[data-active-card='quiz'] .letter-sheet--quiz {
