@@ -128,13 +128,13 @@ export default function MuyeraSettings() {
               ×
             </button>
             <p className="gate-eyebrow">your settings</p>
-            <h2 className="gate-title">day 2 &amp; day 3 timing</h2>
+            <h2 className="gate-title">level two &amp; level three timing</h2>
             <p className="gate-copy">
-              Move either day's opening moment. Sealing/revealing still needs your say.
+              Move either level's opening moment. Sealing/revealing still needs your say.
             </p>
 
             <div className="settings-section">
-              <h3>Day 2 .... the quiz</h3>
+              <h3>Level Two .... the quiz</h3>
               <p className="settings-current">
                 opens <b>{fmtDate(day2Effective.date)}</b>
                 {day2Effective.isOverride ? ' (your override)' : ' (normal schedule)'}
@@ -176,7 +176,7 @@ export default function MuyeraSettings() {
             </div>
 
             <div className="settings-section">
-              <h3>Day 3 .... the proposal</h3>
+              <h3>Level Three .... the proposal</h3>
               <p className="settings-current">
                 reachable <b>{fmtDate(day3Effective.date)}</b>
                 {day3Effective.isOverride ? ' (your override)' : ' (normal schedule)'}

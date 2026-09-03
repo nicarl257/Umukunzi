@@ -390,7 +390,17 @@ export default function Letter({ identity, onIdentified }) {
   function advanceWithinBottomStage(fromType) {
     const fromIndex = entries.findIndex((e) => e.type === fromType)
     const nextTrigger = triggerRefs.current[fromIndex + 1]
-    if (!nextTrigger) return
+    if (!nextTrigger) {
+      // the next level isn't unlocked for this viewer yet, so there's
+      // nowhere to jump to — show the same "come back later / contact
+      // Muyera" explanation the normal end-of-document gate shows.
+      // Without this, the button would just silently do nothing: the
+      // scroll-lock above means she can never actually scroll all the
+      // way to the real end of the document to trigger that gate on
+      // her own, so this is the only way she'd ever see it.
+      setGateOpen(true)
+      return
+    }
     const top = nextTrigger.getBoundingClientRect().top + window.scrollY
     window.scrollTo({ top: top + 40, behavior: 'smooth' })
   }

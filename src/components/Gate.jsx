@@ -3,7 +3,7 @@ import { fmtCountdown, fmtDate, msUntil } from '../utils/dates.js'
 import { getStoredIdentity } from '../lib/identity.js'
 import { setDayUnsealed } from '../lib/firebase.js'
 
-export default function Gate({ nextDate, awaitingUnsealKey, onRevisit, onWait, onPeek, unit = 'line' }) {
+export default function Gate({ nextDate, awaitingUnsealKey, onRevisit, onWait, onPeek, unit = 'level' }) {
   const [remaining, setRemaining] = useState(() => (nextDate ? msUntil(nextDate) : 0))
   const [identity] = useState(() => getStoredIdentity())
   const [confirmArmed, setConfirmArmed] = useState(false)
@@ -74,7 +74,7 @@ export default function Gate({ nextDate, awaitingUnsealKey, onRevisit, onWait, o
     <div className="gate-scrim">
       <div className="gate-card" role="dialog" aria-modal="true">
         <p className="gate-eyebrow">that's every {unit} so far</p>
-        <h2 className="gate-title">the rest isn't written yet</h2>
+        <h2 className="gate-title">worth the wait</h2>
         <p className="gate-copy">
           the next {unit} opens <b>{fmtDate(nextDate)}</b>
           <br />

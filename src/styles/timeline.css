@@ -20,6 +20,32 @@
   padding: 4vh 12%; /* clears the fixed film-rails, same convention .letter-stage uses */
 }
 
+/* the only label day 1 ever shows — everything else here is pure
+   scroll-driven visuals with no card/eyebrow of its own. Sits over
+   the same photographic backdrop the rest of the site uses, not a
+   cream card, so it borrows .intro-hint's light-on-dark treatment
+   instead of .quiz-eyebrow's (which assumes a light card behind it). */
+.timeline-eyebrow {
+  position: absolute;
+  top: 4vh;
+  left: 12%;
+  z-index: 1;
+  margin: 0;
+  font-family: 'Jost', sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(242, 237, 226, 0.8);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+@media (max-height: 520px) {
+  .timeline-eyebrow {
+    top: 2vh;
+    font-size: 0.56rem;
+  }
+}
+
 .timeline-track {
   position: relative;
   width: 100%;

@@ -44,7 +44,7 @@ function NextControl({ onNext }) {
   if (!onNext) return null
   return (
     <button type="button" className="quiz-skip-btn" onClick={onNext}>
-      next: day three →
+      next: level three →
     </button>
   )
 }
@@ -143,7 +143,7 @@ export default function Quiz({ onNext }) {
   if (isAdmin(identity)) {
     return (
       <div className="quiz-face quiz-face--center">
-        <p className="quiz-eyebrow">day two · admin</p>
+        <p className="quiz-eyebrow">level two · admin</p>
         <h2 className="quiz-heading">this one's between Muyera &amp; Gloria</h2>
         <p className="quiz-copy">
           The compatibility quiz doesn't include you
@@ -157,7 +157,7 @@ export default function Quiz({ onNext }) {
   if (!identity) {
     return (
       <div className="quiz-face">
-        <p className="quiz-eyebrow">day two</p>
+        <p className="quiz-eyebrow">level two · get to know each other better</p>
         <h2 className="quiz-heading">a little compatibility test</h2>
         <p className="quiz-copy">Type your name to begin — this phone will remember you.</p>
         <form className="quiz-login" onSubmit={handleLogin}>
@@ -177,7 +177,6 @@ export default function Quiz({ onNext }) {
           </button>
         </form>
         {loginError && <p className="quiz-error">That name doesn't match either of you — try again.</p>}
-        <NextControl onNext={onNext} />
       </div>
     )
   }
@@ -243,7 +242,6 @@ export default function Quiz({ onNext }) {
             </button>
           )}
         </div>
-        <NextControl onNext={onNext} />
       </div>
     )
   }

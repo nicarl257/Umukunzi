@@ -94,14 +94,14 @@ export default function TimelineFeedback({ identity, onNext }) {
 
   return (
     <div className="quiz-face feedback-face">
-      <p className="quiz-eyebrow">day one · wrap-up</p>
-      <h2 className="quiz-heading">before day two…</h2>
+      <p className="quiz-eyebrow">level one wrap-up</p>
+      <h2 className="quiz-heading">before level two…</h2>
       <p className="quiz-copy">
         {canCompose
           ? 'How did that feel to look back on? Say as much as you like — or tap a memory below and leave a note on that one specifically.'
           : canReply
             ? "Whatever Gloria leaves here is just for you to read — and reply to, right below it."
-            : "Gloria's reflections on day one, once she leaves them."}
+            : "Gloria's reflections on level one, once she leaves them."}
       </p>
 
       {canCompose && (
@@ -212,7 +212,7 @@ export default function TimelineFeedback({ identity, onNext }) {
       </div>
 
       <button type="button" className="quiz-skip-btn" onClick={onNext}>
-        continue to day two →
+        continue to level two →
       </button>
     </div>
   )

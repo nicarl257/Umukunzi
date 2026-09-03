@@ -229,7 +229,7 @@ export default function ProposalSequence({ identity, data, isActive }) {
   if (stage === 'letter') {
     return (
       <div className="quiz-face proposal-sequence">
-        <p className="quiz-eyebrow">day three</p>
+        <p className="quiz-eyebrow">level three · our personal story</p>
         <p className="proposal-scroll-hint">scroll to keep reading</p>
         <div className="ink ink--vertical proposal-letter-ink" ref={letterInkRef}>
           {LETTER_PARAGRAPHS.map((p, i) => (
@@ -282,7 +282,7 @@ export default function ProposalSequence({ identity, data, isActive }) {
 
     return (
       <div className="quiz-face quiz-face--center proposal-sequence">
-        <p className="quiz-eyebrow">day three</p>
+        <p className="quiz-eyebrow">level three · our personal story</p>
         <h2 className="quiz-heading">hold on to reveal the year's surprise</h2>
         <button
           type="button"
@@ -314,7 +314,7 @@ export default function ProposalSequence({ identity, data, isActive }) {
   if (stage === 'finale') {
     return (
       <div className="quiz-face quiz-face--center proposal-sequence">
-        <p className="quiz-eyebrow">day three</p>
+        <p className="quiz-eyebrow">level three · our personal story</p>
         <p className="proposal-letter-text">{data.text}</p>
         <div className="proposal-finale-arena" ref={arenaRef}>
           <button type="button" className="proposal-yes-btn" onClick={handleYes}>
@@ -340,7 +340,7 @@ export default function ProposalSequence({ identity, data, isActive }) {
   const track = PLAYLIST[currentTrack] ?? PLAYLIST[0]
   return (
     <div className="quiz-face proposal-sequence proposal-celebration">
-      <p className="quiz-eyebrow">day three</p>
+      <p className="quiz-eyebrow">level three · our personal story</p>
       <h2 className="quiz-heading">{data.said}</h2>
       {track?.videoId && (
         <iframe

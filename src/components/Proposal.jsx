@@ -52,7 +52,7 @@ export default function Proposal({ data, isActive, peek = false }) {
   if (!identity) {
     return (
       <div className="quiz-face">
-        <p className="quiz-eyebrow">day three</p>
+        <p className="quiz-eyebrow">level three · our personal story</p>
         <h2 className="quiz-heading">before we go further</h2>
         <p className="quiz-copy">Type your name — this phone will remember you.</p>
         <form className="quiz-login" onSubmit={handleLogin}>
@@ -90,7 +90,7 @@ export default function Proposal({ data, isActive, peek = false }) {
     if (identity === 'muyera') {
       return (
         <div className="quiz-face quiz-face--center">
-          <p className="quiz-eyebrow">day three</p>
+          <p className="quiz-eyebrow">level three · our personal story</p>
           <h2 className="quiz-heading">this page is yours to open</h2>
           <p className="quiz-copy">
             It stays sealed for Gloria until you reveal it — whenever, wherever you're ready.
@@ -108,7 +108,7 @@ export default function Proposal({ data, isActive, peek = false }) {
     }
     return (
       <div className="quiz-face quiz-face--center">
-        <p className="quiz-eyebrow">day three</p>
+        <p className="quiz-eyebrow">level three · our personal story</p>
         <h2 className="quiz-heading">this page isn't ready yet</h2>
         <p className="quiz-copy">Come back soon.</p>
       </div>

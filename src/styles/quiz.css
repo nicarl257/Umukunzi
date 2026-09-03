@@ -327,9 +327,13 @@
 
 /* ---------- escape hatch to day three ---------- */
 /* scrolling is locked while this card is active (so a wheel/swipe
-   gesture doesn't yank someone out of the quiz mid-answer) — this is
-   the only way forward, so it's shown in every state, not just after
-   finishing. Kept visually secondary (no border, muted) so it never
+   gesture doesn't yank someone out of the quiz mid-answer), so this
+   is the only way forward — but it only appears once there's nothing
+   left to skip: after actually finishing (or while waiting on the
+   other person, having already finished), or for admin, who was
+   never going to answer it. It's deliberately absent while a
+   question is still on screen, so it can't be used to bypass the
+   quiz itself. Kept visually secondary (no border, muted) so it never
    competes with the actual quiz actions above it. */
 .quiz-skip-btn {
   align-self: center;

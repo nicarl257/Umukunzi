@@ -237,6 +237,7 @@ const MemoryTimeline = forwardRef(function MemoryTimeline(_props, ref) {
 
   return (
     <div className="timeline-stage">
+      <p className="timeline-eyebrow">level one · an image that talks</p>
       {/* shared, invisible — just holds the sketchy-border filter
          every sticky note references via CSS filter: url(#...) */}
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
