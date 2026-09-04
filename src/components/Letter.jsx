@@ -237,18 +237,38 @@ export default function Letter({ identity, onIdentified }) {
               ink.parentElement.classList.toggle('active', p > 0 && p < 1)
               ink.parentElement.classList.toggle('done', p >= 1)
             }
-            const card = p > 0 ? cardFor(entry) : cardFor(entries[i - 1] ?? entry)
-            // 'timeline' has no letter-sheet card to toggle — its own
-            // sticky stage's visibility is purely a scroll-stage-block
-            // containing-block thing, not a data-active-card thing
-            if (card === 'intro') {
-              topStageRef.current?.setAttribute('data-active-card', card)
-            } else if (card === 'feedback' || card === 'quiz' || card === 'proposal') {
-              bottomStageRef.current?.setAttribute('data-active-card', card)
-            }
-            if (activeCardRef.current !== card) {
-              activeCardRef.current = card
-              setActiveCard(card)
+            // p===0 means THIS entry hasn't been reached yet — it used
+            // to fall back to guessing "must still be on the previous
+            // entry" here, but every entry's onUpdate re-fires on
+            // every ScrollTrigger.refresh() (entries changes reference
+            // every 60s via `tick`, or whenever the unlock-status
+            // listener delivers a snapshot), not just the one actually
+            // being scrolled through. A LATER not-yet-reached entry
+            // refiring after the real one (e.g. the finale, guessing
+            // "quiz" as its previous) could stomp the correct value
+            // right back to something stale — even though the DOM
+            // card was already showing the right thing, since only the
+            // genuinely-active entry (p>0) ever touches it directly.
+            // That silently desynced React's activeCard state from
+            // what was on screen, which un-mounted this card's own
+            // scroll-lock effect — and with it, every button's tap
+            // handling — while a reader was still sitting right on it.
+            // Only an entry that's actually been reached gets to say
+            // anything now; nothing else is left to guess.
+            if (p > 0) {
+              const card = cardFor(entry)
+              // 'timeline' has no letter-sheet card to toggle — its own
+              // sticky stage's visibility is purely a scroll-stage-block
+              // containing-block thing, not a data-active-card thing
+              if (card === 'intro') {
+                topStageRef.current?.setAttribute('data-active-card', card)
+              } else if (card === 'feedback' || card === 'quiz' || card === 'proposal') {
+                bottomStageRef.current?.setAttribute('data-active-card', card)
+              }
+              if (activeCardRef.current !== card) {
+                activeCardRef.current = card
+                setActiveCard(card)
+              }
             }
           },
         })
@@ -365,9 +385,46 @@ export default function Letter({ identity, onIdentified }) {
     }
 
     let touchStartY = null
+    let touchStartTarget = null
+    let gestureStartY = null // fixed for the whole gesture — see onTouchEnd
     function onTouchStart(e) {
       touchStartY = e.touches[0].clientY
+      touchStartTarget = e.target
+      gestureStartY = touchStartY
     }
+
+    // Chromium (and mobile Safari) can flat-out swallow a tap that
+    // lands shortly after a scroll gesture ends, on roughly the same
+    // spot — a "was this really a tap, or the tail end of that fling"
+    // suppression baked into the browser's own gesture recognizer, not
+    // something this app's preventDefault calls control. touchstart
+    // and touchend still fire reliably even when that happens; only
+    // the synthesized click gets dropped. Every path off this card is
+    // exactly that shape — scroll up to a button, then tap it — so
+    // this fires the click ourselves off a genuine tap (minimal
+    // movement, same target) and preventDefault()s the touchend to
+    // stop the browser's own (possibly-suppressed, possibly-not)
+    // click from ALSO firing and double-activating the button.
+    function onTouchEnd(e) {
+      const startTarget = touchStartTarget
+      const startY = gestureStartY
+      touchStartTarget = null
+      gestureStartY = null
+      if (!startTarget || e.target !== startTarget) return
+      const endY = e.changedTouches[0]?.clientY
+      // compared against gestureStartY (fixed at touchstart), NOT
+      // touchStartY (which preventTouchScroll keeps sliding forward to
+      // the latest position as a scroll progresses) — comparing against
+      // that instead would make the RELEASE of any long scroll look
+      // like a zero-movement tap too, since it's only ever a few px
+      // from wherever the finger happens to be at that instant.
+      if (endY == null || startY == null || Math.abs(endY - startY) >= 5) return
+      const clickable = startTarget.closest?.('button, a')
+      if (!clickable) return
+      e.preventDefault()
+      clickable.click()
+    }
+
     function preventTouchScroll(e) {
       if (touchStartY == null) {
         e.preventDefault()
@@ -375,6 +432,20 @@ export default function Letter({ identity, onIdentified }) {
       }
       const currentY = e.touches[0].clientY
       const deltaY = touchStartY - currentY // positive = finger moving up = scrolling down
+      // a real tap still fires a touchmove or two with a few px of
+      // jitter, not zero movement — and cardScrollRoom(target, 0) is
+      // false in BOTH directions at once (neither > 0 nor < 0), which
+      // made this preventDefault() on what was actually a stationary
+      // tap. preventDefault on touchmove is exactly what suppresses
+      // the browser's touch-to-click synthesis afterward, so this was
+      // silently swallowing taps on every button in this card — the
+      // continue button, quiz options, post/reply — at random,
+      // whenever a tap's jitter happened to land near zero. Below this
+      // threshold it's not a scroll attempt at all, so let it through.
+      if (Math.abs(deltaY) < 5) {
+        touchStartY = currentY
+        return
+      }
       if (cardScrollRoom(e.target, deltaY)) {
         touchStartY = currentY
         return
@@ -395,11 +466,13 @@ export default function Letter({ identity, onIdentified }) {
     window.addEventListener('wheel', preventScroll, { passive: false })
     window.addEventListener('touchstart', onTouchStart, { passive: true })
     window.addEventListener('touchmove', preventTouchScroll, { passive: false })
+    window.addEventListener('touchend', onTouchEnd, { passive: false })
     window.addEventListener('keydown', preventScrollKeys)
     return () => {
       window.removeEventListener('wheel', preventScroll)
       window.removeEventListener('touchstart', onTouchStart)
       window.removeEventListener('touchmove', preventTouchScroll)
+      window.removeEventListener('touchend', onTouchEnd)
       window.removeEventListener('keydown', preventScrollKeys)
     }
   }, [activeCard])

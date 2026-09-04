@@ -68,6 +68,18 @@ body::before {
 
 button {
   font-family: inherit;
+  /* without this, a tap on a button that follows shortly after a
+     scroll gesture can get silently swallowed — Chromium (and mobile
+     Safari) hold touch input in an ambiguity window to decide "is this
+     the start of a scroll, or a tap on this element", and a touch that
+     began life as part of a scroll sequence can miss the window
+     entirely, firing touchstart/touchend but never a click. This is
+     the standard fix: it tells the browser this element is for direct
+     tapping, not a scroll surface, so it stops holding taps on it in
+     that ambiguity window at all. Matters most on the quiz/feedback
+     cards, where every path forward is a button reached by scrolling
+     straight up to it. */
+  touch-action: manipulation;
 }
 
 button:focus-visible {

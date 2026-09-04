@@ -1,3 +1,7 @@
 node_modules
 dist
 .DS_Store
+
+# scratch test scripts (dropped in the repo root during dev testing,
+# never meant to be committed)
+/*.mjs

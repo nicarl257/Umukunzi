@@ -78,15 +78,6 @@
   max-height: 90vh;
   overflow-y: auto;
   scrollbar-width: none;
-  /* Letter.jsx's quiz/feedback scroll-lock stops a gesture in JS once
-     this card has no more room to move — but iOS Safari's own rubber-
-     band bounce at a scrollable element's edge can still visually leak
-     into (or fight with) the page underneath even when touchmove was
-     preventDefault()'d, a long-documented iOS scroll-chaining quirk.
-     This is the standard CSS-level fix: it tells the browser itself,
-     not just our JS, to stop this element's scroll from ever handing
-     off to its parent. */
-  overscroll-behavior-y: contain;
   padding: 3rem 3.2rem;
   display: flex;
   flex-direction: column;
@@ -111,6 +102,22 @@
 .letter-sheet--quiz,
 .letter-sheet--proposal {
   display: none;
+}
+
+/* Letter.jsx's scroll-lock stops a gesture in JS once these two cards
+   specifically have no more room to move (they're the only cards that
+   lock — see the effect's activeCard check) — but iOS Safari's own
+   rubber-band bounce at a scrollable element's edge can still visually
+   leak into (or fight with) the page underneath even when touchmove
+   was preventDefault()'d, a long-documented iOS scroll-chaining quirk.
+   This is the standard CSS-level backup for that. Scoped to just these
+   two, NOT the base .letter-sheet — intro/proposal have no JS lock and
+   rely on real scroll-chaining to hand off to the page once their own
+   content runs out; containing them here would trap a reader partway
+   through the intro paragraph with no way to keep scrolling down. */
+.letter-sheet--feedback,
+.letter-sheet--quiz {
+  overscroll-behavior-y: contain;
 }
 
 .letter-stage[data-active-card='feedback'] .letter-sheet--feedback {
