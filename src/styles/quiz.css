@@ -278,6 +278,17 @@
   color: var(--ink-soft);
 }
 
+/* names whose answer's whose, spelled out — a match/breakdown row
+   otherwise reads as two answers separated by a dot, with no way to
+   tell which is which without already knowing the mine/theirs order */
+.quiz-row-who {
+  font-family: 'Jost', sans-serif;
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+}
+
 .quiz-texts {
   margin-top: 0.6rem;
   padding-top: 0.8rem;

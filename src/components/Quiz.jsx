@@ -20,6 +20,10 @@ function saveLocal(key, value) {
   }
 }
 
+function capitalize(name) {
+  return name ? name.charAt(0).toUpperCase() + name.slice(1) : name
+}
+
 // mcq answers are stored as an array of up to two selected option
 // indices — this also accepts a bare number, so an answer saved back
 // when a question only allowed one choice still reads correctly.
@@ -75,16 +79,25 @@ function CompatibilityGauge({ pct }) {
     </div>
   )
 }
-function CompatibilityBreakdown({ rows }) {
+// mineLabel/theirLabel: whose answer is whose, spelled out — the row
+// order always follows computeCompatibility's mine/theirs (so from
+// Gloria's own screen, "mine" is still her own answer, first), but
+// without a name on it there was no way to tell whose answer was
+// whose at a glance. Named explicitly instead of relying on position.
+function CompatibilityBreakdown({ rows, mineLabel, theirLabel }) {
   return (
     <div className="quiz-breakdown">
       {rows.map((row, i) => (
         <div key={i} className={row.isMatch ? 'quiz-row quiz-row--match' : 'quiz-row'}>
           <p className="quiz-row-prompt">{row.prompt}</p>
           <p className="quiz-row-answers">
-            <span>{row.mine}</span>
+            <span>
+              <span className="quiz-row-who">{mineLabel}:</span> {row.mine}
+            </span>
             <span className="quiz-row-sep">·</span>
-            <span>{row.theirs}</span>
+            <span>
+              <span className="quiz-row-who">{theirLabel}:</span> {row.theirs}
+            </span>
           </p>
         </div>
       ))}
@@ -135,6 +148,24 @@ export default function Quiz({ onNext }) {
       unsub()
     }
   }, [])
+
+  // "submitted" above is only a per-device local flag, meant for an
+  // instant UI response right after finishing — on any OTHER device
+  // (a different phone, a cleared browser, a fresh login) it's just
+  // false, with no memory of a real submission that already exists in
+  // Firestore. Once the remote listener confirms one, that's
+  // authoritative — sync local state to it instead of asking to
+  // answer all over again.
+  useEffect(() => {
+    if (!identity) return
+    const mine = remote[identity]?.answers
+    if (mine && !submitted) {
+      setSubmitted(true)
+      setAnswers(mine)
+      saveLocal(`openSlowly.quiz.submitted.${identity}`, true)
+      saveLocal(`openSlowly.quiz.answers.${identity}`, mine)
+    }
+  }, [identity, remote, submitted])
 
   const question = QUESTIONS[index]
   const isLast = index === QUESTIONS.length - 1
@@ -226,15 +257,19 @@ export default function Quiz({ onNext }) {
       <div className="quiz-face">
         <p className="quiz-eyebrow">level two · admin — their results</p>
         <CompatibilityGauge pct={adminCompatibility.pct} />
-        <CompatibilityBreakdown rows={adminCompatibility.rows} />
+        <CompatibilityBreakdown rows={adminCompatibility.rows} mineLabel="Muyera" theirLabel="Gloria" />
         {adminCompatibility.textRows.length > 0 && (
           <div className="quiz-texts">
             <p className="quiz-texts-heading">in their own words</p>
             {adminCompatibility.textRows.map((row, i) => (
               <div key={i} className="quiz-text-row">
                 <p className="quiz-row-prompt">{row.prompt}</p>
-                <p className="quiz-text-answer">muyera: {row.mine}</p>
-                <p className="quiz-text-answer quiz-text-answer--theirs">gloria: {row.theirs}</p>
+                <p className="quiz-text-answer">
+                  <span className="quiz-row-who">Muyera:</span> {row.mine}
+                </p>
+                <p className="quiz-text-answer quiz-text-answer--theirs">
+                  <span className="quiz-row-who">Gloria:</span> {row.theirs}
+                </p>
               </div>
             ))}
           </div>
@@ -364,7 +399,7 @@ export default function Quiz({ onNext }) {
     <div className="quiz-face">
       <p className="quiz-eyebrow">compatibility</p>
       <CompatibilityGauge pct={compatibility.pct} />
-      <CompatibilityBreakdown rows={compatibility.rows} />
+      <CompatibilityBreakdown rows={compatibility.rows} mineLabel={capitalize(identity)} theirLabel={capitalize(other)} />
 
       {compatibility.textRows.length > 0 && (
         <div className="quiz-texts">
@@ -383,7 +418,9 @@ export default function Quiz({ onNext }) {
           {compatibility.textRows.map((row, i) => (
             <div key={i} className="quiz-text-row">
               <p className="quiz-row-prompt">{row.prompt}</p>
-              <p className="quiz-text-answer">{row.mine}</p>
+              <p className="quiz-text-answer">
+                <span className="quiz-row-who">{capitalize(identity)}:</span> {row.mine}
+              </p>
               <p
                 className={
                   reviewOpen
@@ -391,6 +428,7 @@ export default function Quiz({ onNext }) {
                     : 'quiz-text-answer quiz-text-answer--hidden'
                 }
               >
+                <span className="quiz-row-who">{capitalize(other)}:</span>{' '}
                 {reviewOpen ? row.theirs : 'hidden until you review'}
               </p>
             </div>
