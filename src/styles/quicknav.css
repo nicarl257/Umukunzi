@@ -1,0 +1,56 @@
+/* ---------- quick-nav: jump straight to an unlocked level ---------- */
+
+.quick-nav {
+  position: fixed;
+  right: 3%;
+  top: 3%;
+  z-index: 65;
+  display: flex;
+  gap: 0.4rem;
+  background: rgba(12, 12, 13, 0.55);
+  border: 1px solid rgba(242, 237, 226, 0.3);
+  border-radius: 999px;
+  padding: 0.3rem;
+}
+
+.quick-nav-btn {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(242, 237, 226, 0.75);
+  font-family: 'Jost', sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.quick-nav-btn:hover {
+  background: rgba(242, 237, 226, 0.18);
+  color: #f2ede6;
+}
+
+.quick-nav-btn.active {
+  background: var(--accent);
+  color: #f2ede6;
+}
+
+@media (max-width: 640px) {
+  .quick-nav {
+    top: 8px;
+    right: 8px;
+    gap: 0.25rem;
+    padding: 0.25rem;
+  }
+
+  .quick-nav-btn {
+    width: 26px;
+    height: 26px;
+    font-size: 0.7rem;
+  }
+}

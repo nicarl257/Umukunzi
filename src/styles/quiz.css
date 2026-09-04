@@ -103,6 +103,16 @@
   gap: 0.55rem;
 }
 
+.quiz-hint {
+  margin: -0.2rem 0 0.1rem;
+  font-family: 'Jost', sans-serif;
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  opacity: 0.75;
+}
+
 .quiz-option {
   text-align: left;
   font-family: 'EB Garamond', serif;
@@ -123,6 +133,15 @@
 .quiz-option.selected {
   border-color: var(--accent);
   background: rgba(125, 35, 48, 0.1);
+}
+
+.quiz-option:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.quiz-option:disabled:hover {
+  border-color: rgba(41, 38, 31, 0.18);
 }
 
 .quiz-text-input {

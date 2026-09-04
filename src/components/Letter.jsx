@@ -6,6 +6,7 @@ import Quiz from './Quiz.jsx'
 import Proposal from './Proposal.jsx'
 import Welcome from './Welcome.jsx'
 import MemoryTimeline from './MemoryTimeline.jsx'
+import QuickNav from './QuickNav.jsx'
 import TimelineFeedback from './TimelineFeedback.jsx'
 import { INTRO, COUPLE_TITLE, FINALE_LINE, START_DATE } from '../data/letter.js'
 import { MEMORIES } from '../data/timeline.js'
@@ -46,6 +47,28 @@ function vhFor(entry) {
   if (entry.type === 'feedback') return VH_FEEDBACK
   if (entry.type === 'quiz') return VH_QUIZ
   return VH_PROPOSAL // finale
+}
+
+// the scroll-lock keydown guards below intercept ' '/arrow/Home/End
+// to stop keyboard scrolling — but the same keys are needed to type
+// (a space, moving the cursor) inside the quiz's text answers and the
+// wrap-up's comment/reply boxes, which live inside the very cards
+// those guards are protecting. Without this check, every space bar
+// press while typing was silently swallowed instead of typing a space.
+function isTypingTarget(el) {
+  const tag = el?.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || !!el?.isContentEditable
+}
+
+// which "Level N" (as shown to the couple) an entry belongs to — used
+// by QuickNav to jump straight to a level instead of scrolling through
+// whatever's already unlocked before it. Distinct from cardFor: level
+// 1 covers both the timeline and its feedback wrap-up.
+function levelFor(entry) {
+  if (entry.type === 'timeline' || entry.type === 'feedback') return 1
+  if (entry.type === 'quiz') return 2
+  if (entry.type === 'finale') return 3
+  return null
 }
 
 function lineClassFor(entry) {
@@ -290,6 +313,7 @@ export default function Letter({ identity, onIdentified }) {
       if (touchStartY != null && touchStartY - e.touches[0].clientY > 24) trigger()
     }
     function onKeyDown(e) {
+      if (isTypingTarget(e.target)) return
       if (['ArrowDown', 'PageDown', ' '].includes(e.key)) trigger()
     }
 
@@ -359,6 +383,7 @@ export default function Letter({ identity, onIdentified }) {
     }
 
     function preventScrollKeys(e) {
+      if (isTypingTarget(e.target)) return
       if (
         ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' ', 'Home', 'End'].includes(e.key) &&
         !cardScrollRoom(e.target, e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home' ? -1 : 1)
@@ -415,6 +440,17 @@ export default function Letter({ identity, onIdentified }) {
     advanceWithinBottomStage('quiz')
   }
 
+  // QuickNav's jump — same trigger-position math as
+  // advanceWithinBottomStage, but to any already-unlocked level from
+  // anywhere in the document, not just the next one in sequence.
+  function jumpToLevel(n) {
+    const idx = entries.findIndex((e) => levelFor(e) === n)
+    const trigger = triggerRefs.current[idx]
+    if (idx === -1 || !trigger) return
+    const top = trigger.getBoundingClientRect().top + window.scrollY
+    window.scrollTo({ top: top + 40, behavior: 'smooth' })
+  }
+
   function handleRevisit() {
     setGateOpen(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -442,12 +478,16 @@ export default function Letter({ identity, onIdentified }) {
   const hasBottomStage = entries.some(
     (entry) => cardFor(entry) === 'feedback' || cardFor(entry) === 'quiz' || cardFor(entry) === 'proposal'
   )
+  const unlockedLevels = [1, 2, 3].filter((n) => entries.some((entry) => levelFor(entry) === n))
+  const activeLevel =
+    activeCard === 'timeline' || activeCard === 'feedback' ? 1 : activeCard === 'quiz' ? 2 : activeCard === 'proposal' ? 3 : null
 
   return (
     <div className="scroll-track">
       <p className="intro-hint" ref={introHintRef}>
         scroll to begin reading
       </p>
+      <QuickNav levels={unlockedLevels} activeLevel={activeLevel} onJump={jumpToLevel} />
       {peekMode && identity === 'muyera' && (
         <div className="peek-banner">
           <span>previewing... Gloria still sees it sealed</span>

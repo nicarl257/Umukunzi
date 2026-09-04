@@ -20,16 +20,29 @@ function saveLocal(key, value) {
   }
 }
 
+// mcq answers are stored as an array of up to two selected option
+// indices — this also accepts a bare number, so an answer saved back
+// when a question only allowed one choice still reads correctly.
+function toSelection(value) {
+  if (Array.isArray(value)) return value
+  return value == null ? [] : [value]
+}
+
 function computeCompatibility(mine, theirs) {
   const mcq = QUESTIONS.map((q, i) => ({ q, i })).filter(({ q }) => q.type === 'mcq')
   let matches = 0
   const rows = mcq.map(({ q, i }) => {
-    const isMatch = mine[i] === theirs[i] && mine[i] != null
+    const mineSel = toSelection(mine[i])
+    const theirSel = toSelection(theirs[i])
+    // a match means the two picks overlap on at least one option, not
+    // that both pairs are identical — with two choices allowed, "one
+    // shared answer" is still worth counting as compatible.
+    const isMatch = mineSel.length > 0 && mineSel.some((v) => theirSel.includes(v))
     if (isMatch) matches++
     return {
       prompt: q.prompt,
-      mine: mine[i] != null ? q.options[mine[i]] : '—',
-      theirs: theirs[i] != null ? q.options[theirs[i]] : '—',
+      mine: mineSel.length ? mineSel.map((v) => q.options[v]).join(' & ') : '—',
+      theirs: theirSel.length ? theirSel.map((v) => q.options[v]).join(' & ') : '—',
       isMatch,
     }
   })
@@ -94,7 +107,8 @@ export default function Quiz({ onNext }) {
 
   const question = QUESTIONS[index]
   const isLast = index === QUESTIONS.length - 1
-  const canAdvance = question.type === 'text' ? true : answers[index] != null
+  const currentSelection = Array.isArray(answers[index]) ? answers[index] : []
+  const canAdvance = question.type === 'text' ? true : currentSelection.length > 0
 
   function handleLogin(e) {
     e.preventDefault()
@@ -110,7 +124,16 @@ export default function Quiz({ onNext }) {
   function selectOption(optionIndex) {
     setAnswers((prev) => {
       const next = [...prev]
-      next[index] = optionIndex
+      const current = Array.isArray(next[index]) ? next[index] : []
+      if (current.includes(optionIndex)) {
+        next[index] = current.filter((v) => v !== optionIndex)
+      } else if (current.length < 2) {
+        next[index] = [...current, optionIndex]
+      } else {
+        // already at the two-choice cap — tapping a third does
+        // nothing until one of the two picks is deselected first
+        next[index] = current
+      }
       return next
     })
   }
@@ -192,16 +215,21 @@ export default function Quiz({ onNext }) {
 
         {question.type === 'mcq' ? (
           <div className="quiz-options">
-            {question.options.map((opt, i) => (
-              <button
-                type="button"
-                key={i}
-                className={answers[index] === i ? 'quiz-option selected' : 'quiz-option'}
-                onClick={() => selectOption(i)}
-              >
-                {opt}
-              </button>
-            ))}
+            <p className="quiz-hint">choose up to two — tap again to unselect</p>
+            {question.options.map((opt, i) => {
+              const selected = currentSelection.includes(i)
+              return (
+                <button
+                  type="button"
+                  key={i}
+                  className={selected ? 'quiz-option selected' : 'quiz-option'}
+                  onClick={() => selectOption(i)}
+                  disabled={!selected && currentSelection.length >= 2}
+                >
+                  {opt}
+                </button>
+              )
+            })}
           </div>
         ) : (
           <textarea
