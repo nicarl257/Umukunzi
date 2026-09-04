@@ -71,6 +71,7 @@ export default function Quiz({ onNext }) {
   const [answers, setAnswers] = useState(() => Array(QUESTIONS.length).fill(null))
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState(false)
   const [remote, setRemote] = useState({ muyera: null, gloria: null })
   const [reviewOpen, setReviewOpen] = useState(false)
 
@@ -148,10 +149,18 @@ export default function Quiz({ onNext }) {
 
   async function handleFinish() {
     setSaving(true)
-    await saveAnswers(identity, answers)
-    setSaving(false)
-    setSubmitted(true)
-    saveLocal(`openSlowly.quiz.submitted.${identity}`, true)
+    setSaveError(false)
+    try {
+      await saveAnswers(identity, answers)
+      setSubmitted(true)
+      saveLocal(`openSlowly.quiz.submitted.${identity}`, true)
+    } catch {
+      // a failed write must never leave "finish" stuck on "saving…"
+      // forever with no way to retry
+      setSaveError(true)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const other = identity ? otherPerson(identity) : null
@@ -270,6 +279,9 @@ export default function Quiz({ onNext }) {
             </button>
           )}
         </div>
+        {saveError && (
+          <p className="quiz-error">Couldn't save that just now — check your connection and try again.</p>
+        )}
       </div>
     )
   }

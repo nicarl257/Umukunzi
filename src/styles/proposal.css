@@ -14,6 +14,13 @@
 
 /* ---------- part 1: the letter ---------- */
 
+.proposal-letter-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
 .proposal-scroll-hint {
   font-family: 'Jost', sans-serif;
   font-size: 0.62rem;
@@ -21,6 +28,30 @@
   text-transform: uppercase;
   color: var(--ink-soft);
   margin: 0;
+}
+
+/* the letter's reveal already un-reveals on a reverse gesture, but
+   nothing on screen ever suggested that was possible — this makes
+   "go back and reread something" an explicit, visible action instead
+   of a gesture she'd have to guess at. */
+.proposal-back-btn {
+  flex: 0 0 auto;
+  font-family: 'Jost', sans-serif;
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  padding: 0.2em 0.1em;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 0.2s ease;
+}
+
+.proposal-back-btn:hover {
+  opacity: 1;
+  text-decoration: underline;
 }
 
 /* the letter itself never scrolls — .ink/.ink--vertical (shared with
@@ -31,10 +62,34 @@
   display: block;
 }
 
+/* the intro paragraph gets a glowing "here's your place" line at the
+   reveal boundary via .letter-line.active — this reveal isn't driven
+   by that same GSAP/.active-class machinery (it's local, gesture-
+   driven state instead), so without its own copy of that cursor there
+   was no visual sense of where the reveal actually was mid-scroll,
+   only the text fading in with nothing marking the current line. */
+.proposal-letter-ink::after {
+  content: '';
+  position: absolute;
+  top: var(--reveal);
+  left: 2%;
+  right: 2%;
+  height: 3px;
+  transform: translateY(-50%);
+  background: radial-gradient(ellipse, rgba(125, 35, 48, 0.85), transparent 75%);
+  filter: blur(1px);
+  pointer-events: none;
+}
+
+/* handwritten, same as the intro paragraph (.letter-line/.ink share
+   this same Caveat treatment there) — sized down from the intro's own
+   scale, which was tuned for a handful of short lines, not a full
+   multi-paragraph letter; a bit more line-height too, cursive strokes
+   need the extra breathing room a serif doesn't. */
 .proposal-letter-text {
-  font-family: 'EB Garamond', serif;
-  font-size: 1rem;
-  line-height: 1.6;
+  font-family: 'Caveat', cursive;
+  font-size: clamp(1.15rem, 2.6vw, 1.5rem);
+  line-height: 1.55;
   color: var(--ink);
   margin: 0;
   white-space: pre-line; /* the \n inside each stanza is a real line break */
@@ -48,17 +103,23 @@
    fixed to the viewport (not the letter card), solid black, well
    above the rest of the app's z-index scale (film-rails 40, welcome
    60, fullscreen-btn 70, gate-scrim 100) since nothing else should
-   read as present underneath a "the screen just crashed" moment. */
+   read as present underneath a "the screen just crashed" moment.
+   NOT display:flex + align-items:center — on a scrollable container,
+   that combo clips the START of any child taller than the viewport
+   instead of letting you scroll up to it (same flexbox quirk already
+   worked around in settings.css) — the final glitch's longer message
+   plus two buttons is exactly tall enough to hit this on a short
+   phone screen. Padding + the box's own margin:auto centers the same
+   way when it fits, but degrades to an ordinary scrollable page when
+   it doesn't, so nothing is ever cut off unreachably. */
 .proposal-error-scrim {
   position: fixed;
   inset: 0;
   background: #000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8%;
+  padding: 8vh 8%;
   z-index: 9000;
   cursor: pointer;
+  overflow-y: auto;
 }
 
 .proposal-error-box {
@@ -67,6 +128,8 @@
   align-items: center;
   gap: 1.2rem;
   max-width: 380px;
+  width: 100%;
+  margin: 0 auto;
   text-align: center;
   animation: proposal-error-flicker 0.5s ease;
 }
@@ -92,6 +155,21 @@
   font-size: 1.05rem;
   color: rgba(255, 255, 255, 0.85);
   margin: 0;
+  white-space: pre-line; /* each message reads as separate "system log" lines */
+}
+
+/* the final glitch's two (deliberately identical) "yes" choices */
+.proposal-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  justify-content: center;
+  margin-top: 0.2rem;
+}
+
+.proposal-yes-btn--small {
+  font-size: 0.72rem;
+  padding: 0.7em 1.5em;
 }
 
 .proposal-error-hint {
@@ -127,83 +205,7 @@
   }
 }
 
-/* ---------- part 2: press and hold to reveal ---------- */
-
-.proposal-hold-btn {
-  position: relative;
-  width: 140px;
-  height: 140px;
-  margin-top: 0.4rem;
-  border: none;
-  background: transparent;
-  padding: 0;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: none; /* this element handles its own gesture — don't let the browser also try to pan/scroll it */
-}
-
-.proposal-hold-ring-svg {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg); /* progress starts at 12 o'clock, not 3 o'clock */
-}
-
-.proposal-hold-ring-track {
-  fill: none;
-  stroke: rgba(41, 38, 31, 0.15);
-  stroke-width: 6;
-}
-
-.proposal-hold-ring-progress {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 6;
-  stroke-linecap: round;
-}
-
-.proposal-hold-btn-label {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: 'Jost', sans-serif;
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  pointer-events: none;
-}
-
-.proposal-hold-taunt {
-  font-family: 'EB Garamond', serif;
-  font-style: italic;
-  font-size: 1.1rem;
-  color: var(--accent);
-  margin: 0;
-  opacity: 0;
-  animation: proposal-taunt-in 0.5s ease 0.15s forwards;
-}
-
-@keyframes proposal-taunt-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .proposal-hold-taunt {
-    animation: none;
-    opacity: 1;
-  }
-}
-
-/* ---------- part 3: the finale + the elusive no ---------- */
+/* ---------- part 2: the finale + the elusive no ---------- */
 
 .proposal-finale-arena {
   position: relative;
@@ -259,45 +261,69 @@
   }
 }
 
-/* ---------- part 4: celebration ---------- */
+/* ---------- part 3: celebration ---------- */
 
 .proposal-celebration {
   text-align: center;
 }
 
-.proposal-video-frame {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border: none;
-  border-radius: 3px;
+/* ---------- Gloria's three songs ---------- */
+
+.celebration-songs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
   margin-top: 0.8rem;
 }
 
-.proposal-playlist {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: center;
-  margin-top: 0.9rem;
-}
-
-.proposal-playlist-track {
+.celebration-songs-label {
   font-family: 'Jost', sans-serif;
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border: 1px solid rgba(41, 38, 31, 0.25);
-  background: transparent;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
   color: var(--ink-soft);
-  padding: 0.5em 1em;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  margin: 0;
+  max-width: 420px;
 }
 
-.proposal-playlist-track--active {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: rgba(125, 35, 48, 0.08);
+.celebration-songs-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 320px;
+}
+
+.celebration-songs-input {
+  font-family: 'EB Garamond', serif;
+  font-size: 1rem;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid rgba(41, 38, 31, 0.35);
+  padding: 0.4em 0.2em;
+  color: var(--ink);
+  text-align: center;
+}
+
+.celebration-songs-input:focus {
+  outline: none;
+  border-bottom-color: var(--ink);
+}
+
+.celebration-songs-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.celebration-songs-list li {
+  font-family: 'EB Garamond', serif;
+  font-style: italic;
+  font-size: 1.15rem;
+  color: var(--ink);
 }
 
 /* ---------- short viewports (phones in landscape) ---------- */
@@ -318,25 +344,37 @@
   }
 
   .proposal-letter-text {
-    font-size: clamp(0.68rem, 3.2vh, 0.92rem);
-    line-height: 1.22;
+    font-size: clamp(0.85rem, 3.8vh, 1.1rem);
+    line-height: 1.3;
   }
 
   .proposal-letter-text + .proposal-letter-text {
     margin-top: 0.3rem;
   }
 
+  .proposal-error-scrim {
+    padding: 4vh 6%;
+  }
+
+  .proposal-error-box {
+    gap: 0.7rem;
+  }
+
+  .proposal-error-icon {
+    width: 56px;
+    height: 56px;
+  }
+
+  .proposal-error-title {
+    font-size: clamp(1.15rem, 6vh, 1.7rem);
+  }
+
+  .proposal-error-message {
+    font-size: 0.88rem;
+  }
+
   .proposal-finale-arena {
     min-height: 160px;
     gap: 1rem;
-  }
-
-  .proposal-hold-btn {
-    width: 108px;
-    height: 108px;
-  }
-
-  .proposal-hold-taunt {
-    font-size: 0.9rem;
   }
 }

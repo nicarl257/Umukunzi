@@ -30,6 +30,22 @@ async function getDb() {
   return dbPromise
 }
 
+// a multi-select mcq answer is itself an array (the selected option
+// indices) — but Firestore flatly rejects an array nested directly
+// inside another array ("nested arrays are not supported"), and
+// `answers` is exactly that: an array of per-question answers. Maps
+// (plain objects) nested in an array ARE allowed, so each array
+// answer gets wrapped in one on the way out and unwrapped on the way
+// back in — text answers and untouched questions pass through as-is.
+// Without this, setDoc() below throws, and since nothing upstream
+// used to catch it, "finish" would sit on "saving…" forever.
+function encodeAnswers(answers) {
+  return answers.map((a) => (Array.isArray(a) ? { multi: a } : a))
+}
+function decodeAnswers(answers) {
+  return (answers || []).map((a) => (a && typeof a === 'object' && Array.isArray(a.multi) ? a.multi : a))
+}
+
 export async function saveAnswers(personId, answers) {
   const db = await getDb()
   if (!db) {
@@ -38,7 +54,7 @@ export async function saveAnswers(personId, answers) {
   }
   const { doc, setDoc, serverTimestamp } = await import('firebase/firestore')
   await setDoc(doc(db, 'quiz_answers', personId), {
-    answers,
+    answers: encodeAnswers(answers),
     updatedAt: serverTimestamp(),
   })
   return true
@@ -55,7 +71,7 @@ export async function subscribeAnswers(callback) {
 
   const unsubs = ['muyera', 'gloria'].map((personId) =>
     onSnapshot(doc(db, 'quiz_answers', personId), (snap) => {
-      state[personId] = snap.exists() ? snap.data() : null
+      state[personId] = snap.exists() ? { ...snap.data(), answers: decodeAnswers(snap.data().answers) } : null
       callback({ ...state })
     })
   )
@@ -116,6 +132,30 @@ export async function subscribeProposalAnswered(callback) {
   const { doc, onSnapshot } = await import('firebase/firestore')
   return onSnapshot(doc(db, 'proposal_status', 'state'), (snap) => {
     callback(!!snap.data()?.answeredYes)
+  })
+}
+
+// Gloria's three love songs, asked on the celebration screen — same
+// doc as the reveal/answer flags above, merged in for the same reason.
+export async function setCelebrationSongs(songs) {
+  const db = await getDb()
+  if (!db) {
+    console.warn('Firebase is not configured yet — the songs were not saved remotely.')
+    return false
+  }
+  const { doc, setDoc, serverTimestamp } = await import('firebase/firestore')
+  await setDoc(doc(db, 'proposal_status', 'state'), { celebrationSongs: songs, updatedAt: serverTimestamp() }, { merge: true })
+  return true
+}
+
+// calls back with string[]|null and keeps calling back live as it changes
+export async function subscribeCelebrationSongs(callback) {
+  const db = await getDb()
+  if (!db) return () => {}
+
+  const { doc, onSnapshot } = await import('firebase/firestore')
+  return onSnapshot(doc(db, 'proposal_status', 'state'), (snap) => {
+    callback(snap.data()?.celebrationSongs ?? null)
   })
 }
 

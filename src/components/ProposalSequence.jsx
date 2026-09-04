@@ -3,21 +3,23 @@ import { createPortal } from 'react-dom'
 import confetti from 'canvas-confetti'
 import { setProposalAnswered, subscribeProposalAnswered } from '../lib/firebase.js'
 import { isAdmin } from '../lib/identity.js'
-import { LETTER_PARAGRAPHS, GLITCH_ERRORS, HOLD_TAUNTS, PLAYLIST } from '../data/proposalSequence.js'
+import CelebrationSongs from './CelebrationSongs.jsx'
+import {
+  LETTER_PARAGRAPHS,
+  GLITCH_ERRORS,
+  FINAL_GLITCH_TITLE,
+  FINAL_GLITCH_MESSAGE,
+  FINAL_GLITCH_BUTTONS,
+} from '../data/proposalSequence.js'
 
 // the letter reveals via the same ink-mask technique the intro
 // paragraph uses (text stays in place, a scroll/swipe gesture sweeps
 // the mask down through it) rather than physically scrolling — driven
 // by an accumulated "virtual" scroll distance, not a real scrollTop.
 const LETTER_REVEAL_DISTANCE = 1500 // px of cumulative gesture to fully reveal
-const LETTER_ERROR_POINTS = [0.35, 0.75] // two separate interruptions, at these fractions through
+const LETTER_ERROR_POINTS = [0.08, 0.55] // two separate interruptions — one right near the start, one further in
 
-// press-and-hold for the "shake" test instead — no DeviceMotion, no
-// permission prompt, no sensor calibration. A plain pointer down/up
-// duration works identically on every device, every time.
-const HOLD_DURATION_MS = 2800
-const HOLD_RING_RADIUS = 44
-const HOLD_RING_CIRCUMFERENCE = 2 * Math.PI * HOLD_RING_RADIUS
+const VALID_STAGES = ['letter', 'finale', 'celebration']
 
 function loadLocal(key, fallback) {
   try {
@@ -37,10 +39,10 @@ function saveLocal(key, value) {
 }
 
 // what plays once Muyera's already revealed day 3 — the glitchy
-// letter, the press-and-hold tease, the real question (with the
-// elusive "no"), then the celebration playlist. Proposal.jsx handles
-// the login/reveal gating before this; this component trusts that's
-// already settled.
+// letter (three "SYSTEM ERROR" interruptions, the third taking over
+// full-screen), the real question (with the elusive "no"), then the
+// celebration playlist. Proposal.jsx handles the login/reveal gating
+// before this; this component trusts that's already settled.
 //
 // isActive: whether this is genuinely the on-screen card right now.
 // Letter.jsx mounts Proposal (and this) unconditionally from the very
@@ -51,12 +53,18 @@ function saveLocal(key, value) {
 // she's actually scrolled to — the letter's wheel/touch capture is a
 // global window listener, so it MUST stay gated on isActive, or it
 // hijacks input for the whole site before she's ever scrolled
-// anywhere near day three. (The hold button below doesn't need this —
-// its pointer handlers are scoped to the button element itself.)
+// anywhere near day three.
 export default function ProposalSequence({ identity, data, isActive }) {
   const admin = isAdmin(identity)
   const stageKey = `openSlowly.proposalSequence.stage.${identity}`
-  const [stage, setStage] = useState(() => (admin ? 'letter' : loadLocal(stageKey, 'letter')))
+  const [stage, setStage] = useState(() => {
+    if (admin) return 'letter'
+    const saved = loadLocal(stageKey, 'letter')
+    // a stage saved before the hold-to-reveal step was cut (e.g. 'hold'
+    // from earlier testing) wouldn't match any render branch below —
+    // fall back to the start rather than silently landing on nothing.
+    return VALID_STAGES.includes(saved) ? saved : 'letter'
+  })
 
   // part 1 — the letter
   const letterInkRef = useRef(null) // the masked element — updated imperatively, not via state, same as Letter.jsx's own ink reveal
@@ -67,20 +75,11 @@ export default function ProposalSequence({ identity, data, isActive }) {
   const [errorMessage, setErrorMessage] = useState('')
   const [letterFullyRevealed, setLetterFullyRevealed] = useState(false)
 
-  // part 2 — press and hold to reveal
-  const [holdProgress, setHoldProgress] = useState(0) // 0–1
-  const [holdComplete, setHoldComplete] = useState(false)
-  const holdStartRef = useRef(null)
-  const holdRafRef = useRef(null)
-  const holdCompleteTimeoutRef = useRef(null)
-
-  // part 3 — the finale + the elusive no
+  // part 2 — the finale + the elusive no
   const arenaRef = useRef(null)
   const noBtnRef = useRef(null)
   const [noPos, setNoPos] = useState(null)
 
-  // part 4 — celebration
-  const [currentTrack, setCurrentTrack] = useState(0)
 
   // her real "yes" is authoritative once it lands — a reload after
   // answering shouldn't replay the whole buildup. admin always starts
@@ -106,49 +105,58 @@ export default function ProposalSequence({ identity, data, isActive }) {
     saveLocal(stageKey, stage)
   }, [admin, stageKey, stage])
 
-  // ---- press-and-hold wiring for part 2 ----
-  // cleanup on unmount only — pointerup/pointerleave/pointercancel
-  // already stop the loop on every normal path out of a hold
-  useEffect(() => {
-    return () => {
-      if (holdRafRef.current) cancelAnimationFrame(holdRafRef.current)
-      if (holdCompleteTimeoutRef.current) clearTimeout(holdCompleteTimeoutRef.current)
-    }
-  }, [])
-
-  function handleHoldStart() {
-    if (holdComplete) return
-    holdStartRef.current = performance.now()
-
-    function tick(now) {
-      const elapsed = now - holdStartRef.current
-      const p = Math.min(1, elapsed / HOLD_DURATION_MS)
-      setHoldProgress(p)
-      if (p >= 1) {
-        setHoldComplete(true)
-        holdRafRef.current = null
-        // the reveal line shows briefly before the emotional gear-shift
-        holdCompleteTimeoutRef.current = setTimeout(() => setStage('finale'), 1400)
-        return
-      }
-      holdRafRef.current = requestAnimationFrame(tick)
-    }
-    holdRafRef.current = requestAnimationFrame(tick)
-  }
-
-  function handleHoldEnd() {
-    if (holdComplete) return
-    if (holdRafRef.current) {
-      cancelAnimationFrame(holdRafRef.current)
-      holdRafRef.current = null
-    }
-    holdStartRef.current = null
-    setHoldProgress(0)
-  }
-
   useEffect(() => {
     showLetterErrorRef.current = showLetterError
   }, [showLetterError])
+
+  // component-scoped (not just inside the effect below) so the
+  // explicit "back a bit" button can reuse the exact same reveal math
+  // as the wheel/touch gestures, instead of a second copy of it.
+  function applyLetterDelta(delta) {
+    if (showLetterErrorRef.current) return // paused while she's got a popup to dismiss
+
+    const next = Math.min(1, Math.max(0, letterProgressRef.current + delta / LETTER_REVEAL_DISTANCE))
+    letterProgressRef.current = next
+    letterInkRef.current?.style.setProperty('--reveal', `${(next * 100).toFixed(2)}%`)
+
+    // the mask only hides pixels — the full (now 19-paragraph) text
+    // block is present at its full height from the very start, so
+    // once it's taller than the card, the bottom of it sits below the
+    // card's own max-height:90vh, clipped. The card's overflow-y:auto
+    // would normally let you scroll to it, but every wheel/touch here
+    // is captured to drive the reveal instead and never reaches the
+    // card as a real scroll — so without this, revealed text past the
+    // card's own visible height was genuinely stuck there, unreachable.
+    // This scrolls the card to keep pace with how far into the text
+    // block the reveal has gone.
+    const sheet = letterInkRef.current?.closest('.letter-sheet')
+    if (sheet) {
+      const maxScroll = Math.max(0, letterInkRef.current.scrollHeight - sheet.clientHeight)
+      sheet.scrollTop = maxScroll * next
+    }
+
+    // at most one new interruption per gesture, even if a big scroll
+    // jumps past both points at once — the second one still fires,
+    // on whatever the next bit of scrolling is, once this one's live
+    for (let i = 0; i < LETTER_ERROR_POINTS.length; i++) {
+      if (!letterErrorsFiredRef.current[i] && next >= LETTER_ERROR_POINTS[i]) {
+        letterErrorsFiredRef.current[i] = true
+        setErrorMessage(GLITCH_ERRORS[i % GLITCH_ERRORS.length])
+        setShowLetterError(true)
+        break
+      }
+    }
+    if (next >= 1) setLetterFullyRevealed(true)
+  }
+
+  // a fixed nudge backward — scrolling/swiping the "wrong" way already
+  // un-reveals the letter (delta just goes negative through the same
+  // math above), but nothing on screen ever suggested that was
+  // possible, so this gives her an explicit, visible way back to
+  // reread something instead of only a gesture she'd have to guess at.
+  function handleLetterBack() {
+    applyLetterDelta(-LETTER_REVEAL_DISTANCE * 0.18)
+  }
 
   // the letter card itself never scrolls — wheel/touch gestures are
   // captured and converted into "reveal progress" instead, same
@@ -157,30 +165,9 @@ export default function ProposalSequence({ identity, data, isActive }) {
   useEffect(() => {
     if (!isActive || stage !== 'letter') return
 
-    function applyDelta(delta) {
-      if (showLetterErrorRef.current) return // paused while she's got a popup to dismiss
-
-      const next = Math.min(1, Math.max(0, letterProgressRef.current + delta / LETTER_REVEAL_DISTANCE))
-      letterProgressRef.current = next
-      letterInkRef.current?.style.setProperty('--reveal', `${(next * 100).toFixed(2)}%`)
-
-      // at most one new interruption per gesture, even if a big scroll
-      // jumps past both points at once — the second one still fires,
-      // on whatever the next bit of scrolling is, once this one's live
-      for (let i = 0; i < LETTER_ERROR_POINTS.length; i++) {
-        if (!letterErrorsFiredRef.current[i] && next >= LETTER_ERROR_POINTS[i]) {
-          letterErrorsFiredRef.current[i] = true
-          setErrorMessage(GLITCH_ERRORS[i % GLITCH_ERRORS.length])
-          setShowLetterError(true)
-          break
-        }
-      }
-      if (next >= 1) setLetterFullyRevealed(true)
-    }
-
     function onWheel(e) {
       e.preventDefault()
-      applyDelta(e.deltaY)
+      applyLetterDelta(e.deltaY)
     }
     let touchY = null
     function onTouchStart(e) {
@@ -190,7 +177,7 @@ export default function ProposalSequence({ identity, data, isActive }) {
       e.preventDefault()
       if (touchY == null) return
       const y = e.touches[0].clientY
-      applyDelta(touchY - y)
+      applyLetterDelta(touchY - y)
       touchY = y
     }
 
@@ -230,7 +217,12 @@ export default function ProposalSequence({ identity, data, isActive }) {
     return (
       <div className="quiz-face proposal-sequence">
         <p className="quiz-eyebrow">level three · our personal story</p>
-        <p className="proposal-scroll-hint">scroll to keep reading</p>
+        <div className="proposal-letter-controls">
+          <p className="proposal-scroll-hint">scroll to keep reading</p>
+          <button type="button" className="proposal-back-btn" onClick={handleLetterBack}>
+            ← back a bit
+          </button>
+        </div>
         <div className="ink ink--vertical proposal-letter-ink" ref={letterInkRef}>
           {LETTER_PARAGRAPHS.map((p, i) => (
             <p key={i} className="proposal-letter-text">
@@ -238,11 +230,6 @@ export default function ProposalSequence({ identity, data, isActive }) {
             </p>
           ))}
         </div>
-        {letterFullyRevealed && (
-          <button type="button" className="quiz-nav-btn quiz-nav-btn--primary" onClick={() => setStage('hold')}>
-            hold on →
-          </button>
-        )}
         {showLetterError &&
           createPortal(
             // .letter-sheet has its own backdrop-filter, which makes it
@@ -262,9 +249,42 @@ export default function ProposalSequence({ identity, data, isActive }) {
                   <rect x="45" y="32" width="10" height="28" rx="5" fill="#ff3b3b" />
                   <circle cx="50" cy="70" r="6" fill="#ff3b3b" />
                 </svg>
-                <p className="proposal-error-title">ERROR-404</p>
+                <p className="proposal-error-title">SYSTEM ERROR</p>
                 <p className="proposal-error-message">{errorMessage}</p>
                 <p className="proposal-error-hint">tap anywhere to continue</p>
+              </div>
+            </div>,
+            document.body
+          )}
+        {/* the third, climactic glitch — takes over the moment the whole
+            letter's revealed, and leads straight into the real question
+            instead of dismissing back to the letter. */}
+        {letterFullyRevealed &&
+          createPortal(
+            <div className="proposal-error-scrim" role="dialog" aria-modal="true" onClick={() => setStage('finale')}>
+              <div className="proposal-error-box">
+                <svg className="proposal-error-icon" viewBox="0 0 100 90" aria-hidden="true">
+                  <path d="M50 8 L94 82 H6 Z" fill="none" stroke="#ff3b3b" strokeWidth="6" strokeLinejoin="round" />
+                  <rect x="45" y="32" width="10" height="28" rx="5" fill="#ff3b3b" />
+                  <circle cx="50" cy="70" r="6" fill="#ff3b3b" />
+                </svg>
+                <p className="proposal-error-title">{FINAL_GLITCH_TITLE}</p>
+                <p className="proposal-error-message">{FINAL_GLITCH_MESSAGE}</p>
+                <div className="proposal-error-actions">
+                  {FINAL_GLITCH_BUTTONS.map((label, i) => (
+                    <button
+                      type="button"
+                      key={i}
+                      className="proposal-yes-btn proposal-yes-btn--small"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setStage('finale')
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>,
             document.body
@@ -273,44 +293,7 @@ export default function ProposalSequence({ identity, data, isActive }) {
     )
   }
 
-  // ---- 2. press and hold to reveal ----
-  if (stage === 'hold') {
-    let holdTauntIndex = -1
-    if (holdComplete) holdTauntIndex = 2
-    else if (holdProgress >= 0.66) holdTauntIndex = 1
-    else if (holdProgress >= 0.33) holdTauntIndex = 0
-
-    return (
-      <div className="quiz-face quiz-face--center proposal-sequence">
-        <p className="quiz-eyebrow">level three · our personal story</p>
-        <h2 className="quiz-heading">hold on to reveal the year's surprise</h2>
-        <button
-          type="button"
-          className="proposal-hold-btn"
-          onPointerDown={handleHoldStart}
-          onPointerUp={handleHoldEnd}
-          onPointerLeave={handleHoldEnd}
-          onPointerCancel={handleHoldEnd}
-        >
-          <svg className="proposal-hold-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
-            <circle className="proposal-hold-ring-track" cx="50" cy="50" r={HOLD_RING_RADIUS} />
-            <circle
-              className="proposal-hold-ring-progress"
-              cx="50"
-              cy="50"
-              r={HOLD_RING_RADIUS}
-              strokeDasharray={HOLD_RING_CIRCUMFERENCE}
-              strokeDashoffset={HOLD_RING_CIRCUMFERENCE * (1 - holdProgress)}
-            />
-          </svg>
-          <span className="proposal-hold-btn-label">{holdComplete ? '' : 'hold'}</span>
-        </button>
-        {holdTauntIndex >= 0 && <p className="proposal-hold-taunt">{HOLD_TAUNTS[holdTauntIndex]}</p>}
-      </div>
-    )
-  }
-
-  // ---- 3. the grand finale + the no trap ----
+  // ---- 2. the grand finale + the no trap ----
   if (stage === 'finale') {
     return (
       <div className="quiz-face quiz-face--center proposal-sequence">
@@ -336,37 +319,12 @@ export default function ProposalSequence({ identity, data, isActive }) {
     )
   }
 
-  // ---- 4. celebration ----
-  const track = PLAYLIST[currentTrack] ?? PLAYLIST[0]
+  // ---- 3. celebration ----
   return (
     <div className="quiz-face proposal-sequence proposal-celebration">
       <p className="quiz-eyebrow">level three · our personal story</p>
       <h2 className="quiz-heading">{data.said}</h2>
-      {track?.videoId && (
-        <iframe
-          className="proposal-video-frame"
-          src={`https://www.youtube.com/embed/${track.videoId}?autoplay=1&rel=0`}
-          title={track.title || 'celebration song'}
-          allow="autoplay; encrypted-media"
-          allowFullScreen
-        />
-      )}
-      {PLAYLIST.length > 1 && (
-        <div className="proposal-playlist">
-          {PLAYLIST.map((t, i) => (
-            <button
-              key={i}
-              type="button"
-              className={
-                i === currentTrack ? 'proposal-playlist-track proposal-playlist-track--active' : 'proposal-playlist-track'
-              }
-              onClick={() => setCurrentTrack(i)}
-            >
-              {t.title}
-            </button>
-          ))}
-        </div>
-      )}
+      <CelebrationSongs identity={identity} />
     </div>
   )
 }

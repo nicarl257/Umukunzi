@@ -13,9 +13,8 @@
 //   the actual sequence only shows once Muyera manually reveals it
 //   (see Proposal.jsx / ProposalSequence.jsx) — the date just
 //   controls when the sealed "not yet" card becomes reachable.
-//   `text` is the heartfelt message shown at the end of the
-//   press-and-hold tease — write the real thing here, it's still a
-//   placeholder.
+//   `text` is the closing question, shown once the letter (and its
+//   three glitches — see data/proposalSequence.js) finish.
 // ============================================================
 
 export const START_DATE = '2026-09-02'
@@ -27,7 +26,7 @@ export const COUPLE_TITLE = 'MUYERA x GLORIA'
 
 export const FINALE_LINE = {
   n: 3,
-  text: '( the real heartfelt message + question goes here — EDIT ME, e.g. "I love you sooo much... I want to build up my life with you. Will you be my girlfriend?" )',
+  text: "I don't know what the future will look like.\nBut I know one thing…\nI would love to experience it with you.\n\nSo, after everything we've been through,\nafter the distance, the misunderstandings, the bad network, the data bundles, the laughter and the tears…\n\nI'm here again, asking you one simple question:\n\nWould you be my girlfriend?\nOne more time?\n\nBecause this time…\nI'm not letting the network disconnect us. 😂❤️",
   reply: 'yes.',
   said: 'I always knew you were my soulmate.',
 }
