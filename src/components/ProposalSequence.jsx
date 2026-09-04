@@ -74,6 +74,7 @@ export default function ProposalSequence({ identity, data, isActive }) {
   const showLetterErrorRef = useRef(false) // mirrors the state for a synchronous read inside the gesture handlers below
   const [errorMessage, setErrorMessage] = useState('')
   const [letterFullyRevealed, setLetterFullyRevealed] = useState(false)
+  const finalGlitchTimerRef = useRef(null) // see applyLetterDelta — delays the final takeover so she can finish the last line
 
   // part 2 — the finale + the elusive no
   const arenaRef = useRef(null)
@@ -108,6 +109,12 @@ export default function ProposalSequence({ identity, data, isActive }) {
   useEffect(() => {
     showLetterErrorRef.current = showLetterError
   }, [showLetterError])
+
+  useEffect(() => {
+    return () => {
+      if (finalGlitchTimerRef.current) clearTimeout(finalGlitchTimerRef.current)
+    }
+  }, [])
 
   // component-scoped (not just inside the effect below) so the
   // explicit "back a bit" button can reuse the exact same reveal math
@@ -146,7 +153,20 @@ export default function ProposalSequence({ identity, data, isActive }) {
         break
       }
     }
-    if (next >= 1) setLetterFullyRevealed(true)
+    if (next >= 1) {
+      // without a pause here, the full-screen takeover slams down the
+      // INSTANT the last word fades in — mid-gesture, before there's
+      // been any real time to read that last line at all. This gives
+      // her a moment to actually finish it first.
+      if (!finalGlitchTimerRef.current) {
+        finalGlitchTimerRef.current = setTimeout(() => setLetterFullyRevealed(true), 1800)
+      }
+    } else if (finalGlitchTimerRef.current) {
+      // scrolled back before it fired — don't let it pop up later
+      // while she's now reading something earlier in the letter
+      clearTimeout(finalGlitchTimerRef.current)
+      finalGlitchTimerRef.current = null
+    }
   }
 
   // a fixed nudge backward — scrolling/swiping the "wrong" way already
