@@ -211,7 +211,7 @@ export default function TimelineFeedback({ identity, onNext }) {
         ))}
       </div>
 
-      <button type="button" className="quiz-skip-btn" onClick={onNext}>
+      <button type="button" className="feedback-continue-btn" onClick={onNext}>
         continue to level two →
       </button>
     </div>

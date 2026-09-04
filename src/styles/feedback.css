@@ -256,3 +256,31 @@
   opacity: 0.5;
   cursor: default;
 }
+
+/* ---------- into level two ---------- */
+
+/* unlike .quiz-skip-btn's other uses (a genuine optional bypass, sitting
+   below real primary actions), this is the ONLY way forward off this
+   card — reusing that same muted, borderless, secondary-looking style
+   here made the sole way into level two look like an easy-to-miss
+   afterthought. This gives it real button weight instead, matching the
+   app's other primary actions (quiz-button, quiz-nav-btn--primary). */
+.feedback-continue-btn {
+  align-self: center;
+  margin-top: 0.6rem;
+  font-family: 'Jost', sans-serif;
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  padding: 0.7em 1.6em;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.feedback-continue-btn:hover {
+  background: var(--accent);
+  color: var(--page);
+}

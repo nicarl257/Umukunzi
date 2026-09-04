@@ -78,6 +78,15 @@
   max-height: 90vh;
   overflow-y: auto;
   scrollbar-width: none;
+  /* Letter.jsx's quiz/feedback scroll-lock stops a gesture in JS once
+     this card has no more room to move — but iOS Safari's own rubber-
+     band bounce at a scrollable element's edge can still visually leak
+     into (or fight with) the page underneath even when touchmove was
+     preventDefault()'d, a long-documented iOS scroll-chaining quirk.
+     This is the standard CSS-level fix: it tells the browser itself,
+     not just our JS, to stop this element's scroll from ever handing
+     off to its parent. */
+  overscroll-behavior-y: contain;
   padding: 3rem 3.2rem;
   display: flex;
   flex-direction: column;
