@@ -62,6 +62,36 @@ function NextControl({ onNext }) {
   )
 }
 
+// the mcq half of the results — shared between the couple's own chart
+// (state 4 below) and admin's spectator view of it, which needs the
+// exact same gauge/breakdown but never has "mine" answers of its own.
+function CompatibilityGauge({ pct }) {
+  return (
+    <div className="quiz-gauge" style={{ '--pct': pct }}>
+      <div className="quiz-gauge-inner">
+        <span className="quiz-gauge-pct">{pct}%</span>
+        <span className="quiz-gauge-label">matched</span>
+      </div>
+    </div>
+  )
+}
+function CompatibilityBreakdown({ rows }) {
+  return (
+    <div className="quiz-breakdown">
+      {rows.map((row, i) => (
+        <div key={i} className={row.isMatch ? 'quiz-row quiz-row--match' : 'quiz-row'}>
+          <p className="quiz-row-prompt">{row.prompt}</p>
+          <p className="quiz-row-answers">
+            <span>{row.mine}</span>
+            <span className="quiz-row-sep">·</span>
+            <span>{row.theirs}</span>
+          </p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function Quiz({ onNext }) {
   const [identity, setIdentity] = useState(() => getStoredIdentity())
   const [loginValue, setLoginValue] = useState('')
@@ -171,15 +201,44 @@ export default function Quiz({ onNext }) {
     return computeCompatibility(answers, otherAnswers)
   }, [submitted, otherAnswers, answers])
 
-  // ---- 0. admin preview — not part of the couple's quiz ----
+  // admin never answers the quiz, so there's no "mine" to compare —
+  // this is a straight muyera-vs-gloria read once both of THEM have
+  // actually submitted for real.
+  const adminCompatibility = useMemo(() => {
+    if (!isAdmin(identity) || !remote.muyera?.answers || !remote.gloria?.answers) return null
+    return computeCompatibility(remote.muyera.answers, remote.gloria.answers)
+  }, [identity, remote])
+
+  // ---- 0. admin preview — not part of the couple's quiz, but can
+  // watch the results once both of them have actually finished ----
   if (isAdmin(identity)) {
+    if (!adminCompatibility) {
+      return (
+        <div className="quiz-face quiz-face--center">
+          <p className="quiz-eyebrow">level two · admin</p>
+          <h2 className="quiz-heading">this one's between Muyera &amp; Gloria</h2>
+          <p className="quiz-copy">The results show up here once they've both finished.</p>
+          <NextControl onNext={onNext} />
+        </div>
+      )
+    }
     return (
-      <div className="quiz-face quiz-face--center">
-        <p className="quiz-eyebrow">level two · admin</p>
-        <h2 className="quiz-heading">this one's between Muyera &amp; Gloria</h2>
-        <p className="quiz-copy">
-          The compatibility quiz doesn't include you
-        </p>
+      <div className="quiz-face">
+        <p className="quiz-eyebrow">level two · admin — their results</p>
+        <CompatibilityGauge pct={adminCompatibility.pct} />
+        <CompatibilityBreakdown rows={adminCompatibility.rows} />
+        {adminCompatibility.textRows.length > 0 && (
+          <div className="quiz-texts">
+            <p className="quiz-texts-heading">in their own words</p>
+            {adminCompatibility.textRows.map((row, i) => (
+              <div key={i} className="quiz-text-row">
+                <p className="quiz-row-prompt">{row.prompt}</p>
+                <p className="quiz-text-answer">muyera: {row.mine}</p>
+                <p className="quiz-text-answer quiz-text-answer--theirs">gloria: {row.theirs}</p>
+              </div>
+            ))}
+          </div>
+        )}
         <NextControl onNext={onNext} />
       </div>
     )
@@ -304,25 +363,8 @@ export default function Quiz({ onNext }) {
   return (
     <div className="quiz-face">
       <p className="quiz-eyebrow">compatibility</p>
-      <div className="quiz-gauge" style={{ '--pct': compatibility.pct }}>
-        <div className="quiz-gauge-inner">
-          <span className="quiz-gauge-pct">{compatibility.pct}%</span>
-          <span className="quiz-gauge-label">matched</span>
-        </div>
-      </div>
-
-      <div className="quiz-breakdown">
-        {compatibility.rows.map((row, i) => (
-          <div key={i} className={row.isMatch ? 'quiz-row quiz-row--match' : 'quiz-row'}>
-            <p className="quiz-row-prompt">{row.prompt}</p>
-            <p className="quiz-row-answers">
-              <span>{row.mine}</span>
-              <span className="quiz-row-sep">·</span>
-              <span>{row.theirs}</span>
-            </p>
-          </div>
-        ))}
-      </div>
+      <CompatibilityGauge pct={compatibility.pct} />
+      <CompatibilityBreakdown rows={compatibility.rows} />
 
       {compatibility.textRows.length > 0 && (
         <div className="quiz-texts">
