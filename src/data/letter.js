@@ -26,7 +26,7 @@ export const COUPLE_TITLE = 'MUYERA x GLORIA'
 
 export const FINALE_LINE = {
   n: 3,
-  text: "I don't know what the future will look like.\nBut I know one thing…\nI would love to experience it with you.\n\nSo, after everything we've been through,\nafter the distance, the misunderstandings, the bad network, the data bundles, the laughter and the tears…\n\nI'm here again, asking you one simple question:\n\nWould you be my girlfriend?\nOne more time?\n\nBecause this time…\nI'm not letting the network disconnect us. 😂❤️",
+  text: "Would you be my girlfriend?\nOne more time?\n\nBecause this time…\nI'm not letting the network disconnect us. 😂❤️",
   reply: 'yes.',
   said: 'I always knew you were my soulmate.',
 }

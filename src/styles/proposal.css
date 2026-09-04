@@ -104,19 +104,22 @@
    above the rest of the app's z-index scale (film-rails 40, welcome
    60, fullscreen-btn 70, gate-scrim 100) since nothing else should
    read as present underneath a "the screen just crashed" moment.
-   NOT display:flex + align-items:center — on a scrollable container,
-   that combo clips the START of any child taller than the viewport
-   instead of letting you scroll up to it (same flexbox quirk already
-   worked around in settings.css) — the final glitch's longer message
-   plus two buttons is exactly tall enough to hit this on a short
-   phone screen. Padding + the box's own margin:auto centers the same
-   way when it fits, but degrades to an ordinary scrollable page when
-   it doesn't, so nothing is ever cut off unreachably. */
+   display:flex + align-items:center on a SCROLLABLE container clips
+   the START of any child taller than the viewport instead of letting
+   you scroll up to it (same flexbox quirk already worked around in
+   settings.css) — the final glitch's longer message plus two buttons
+   is exactly tall enough to hit this on a short phone screen. The fix
+   isn't to drop centering, it's margin:auto on the box itself instead
+   of align-items on the scrim: auto margins on a flex child center it
+   on BOTH axes when there's room, but resolve to 0 (not negative) once
+   it's taller than the container, so it starts from the top and stays
+   fully scrollable instead of clipping. */
 .proposal-error-scrim {
   position: fixed;
   inset: 0;
   background: #000;
-  padding: 8vh 8%;
+  display: flex;
+  padding: 4vh 6%;
   z-index: 9000;
   cursor: pointer;
   overflow-y: auto;
@@ -129,7 +132,7 @@
   gap: 1.2rem;
   max-width: 380px;
   width: 100%;
-  margin: 0 auto;
+  margin: auto;
   text-align: center;
   animation: proposal-error-flicker 0.5s ease;
 }

@@ -45,7 +45,11 @@ export const LETTER_PARAGRAPHS = [
   'To make you smile.\nTo laugh with you.\nTo annoy you sometimes. 😂\nTo support you.\nTo create beautiful memories with you.',
   'And, of course…\nto have the privilege of calling you my private property 😂😂😂',
   'Okay, okay…\nI mean my love, my babe, my honey, my favorite person… 🥰\nWhatever name you allow me to use. 😂',
-  // --- letter ends here; the final glitch takes over full-screen ---
+  "I don't know what the future will look like.\nBut I know one thing…\nI would love to experience it with you.",
+  "So, after everything we've been through,\nafter the distance, the misunderstandings, the bad network, the data bundles, the laughter and the tears…",
+  "I'm here again, asking you one simple question:",
+  // --- letter ends here; the final glitch takes over full-screen,
+  // right before the real question in FINALE_LINE (data/letter.js) ---
 ]
 
 export const GLITCH_ERRORS = [

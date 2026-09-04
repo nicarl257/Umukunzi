@@ -258,10 +258,13 @@ export default function ProposalSequence({ identity, data, isActive }) {
           )}
         {/* the third, climactic glitch — takes over the moment the whole
             letter's revealed, and leads straight into the real question
-            instead of dismissing back to the letter. */}
+            instead of dismissing back to the letter. Unlike the two
+            above, this one has no backdrop-click escape — the two
+            buttons (both really the same "yes") are the only way past
+            it, which is the joke: there's nowhere else to go. */}
         {letterFullyRevealed &&
           createPortal(
-            <div className="proposal-error-scrim" role="dialog" aria-modal="true" onClick={() => setStage('finale')}>
+            <div className="proposal-error-scrim" role="dialog" aria-modal="true">
               <div className="proposal-error-box">
                 <svg className="proposal-error-icon" viewBox="0 0 100 90" aria-hidden="true">
                   <path d="M50 8 L94 82 H6 Z" fill="none" stroke="#ff3b3b" strokeWidth="6" strokeLinejoin="round" />
@@ -276,10 +279,7 @@ export default function ProposalSequence({ identity, data, isActive }) {
                       type="button"
                       key={i}
                       className="proposal-yes-btn proposal-yes-btn--small"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setStage('finale')
-                      }}
+                      onClick={() => setStage('finale')}
                     >
                       {label}
                     </button>
